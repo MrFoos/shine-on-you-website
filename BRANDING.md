@@ -99,7 +99,7 @@ way: no nav link, not in the sitemap, `noindex` from react-helmet, and a static
 `dist/tech/index.html` from `generate-press-html.js`. It has no nginx snippet,
 because all its files are served from Supabase, where `X-Robots-Tag` cannot
 reach anyway. Which page a document appears on is set per file in admin
-(`presskit_files.category`, migration 012).
+(`presskit_files.category`, migration 012): documents uploaded under admin → Tech go to `/tech`, under admin → Press to `/press`.
 
 `/media` is the media bank (photos, video, reels) from `media_items` and the
 `media` bucket (migration 013), managed in admin → Mediabank. Each item is
@@ -113,7 +113,7 @@ The page has two kinds of downloads, and they are managed in different places:
 | | Logos | Documents |
 |---|---|---|
 | Lives in | `public/press/logo/` in this repo | Supabase (`presskit_files` + `presskit` bucket) |
-| Managed by | a developer, at build time | the band, in admin → Press Kit |
+| Managed by | a developer, at build time | the band, in admin → Press (and Tech for /tech) |
 | Why | needs derived sizes, previews and a ZIP; must not be deletable by accident; changes once per identity | handed to the visitor as uploaded; changes whenever a rider does |
 
 The Documents section is hidden entirely until the band uploads something, so

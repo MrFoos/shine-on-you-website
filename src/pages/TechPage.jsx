@@ -11,7 +11,7 @@ import styles from './PressPage.module.css'
 
 // Uoppført side for teknisk sjef og produksjon på konsertstedet. Samme
 // noindex-lag som /press, se BRANDING.md. Dokumentene og teksten styres fra
-// admin → Press Kit.
+// admin → Tech.
 export default function TechPage() {
   const [documents, setDocuments] = useState([])
   const [notes, setNotes] = useState('')
