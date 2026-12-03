@@ -5,7 +5,7 @@ import { sortPressKitFiles } from '../../lib/presskit'
 import shared from './AdminShared.module.css'
 import PressTextsEditor from './PressTextsEditor'
 import PressLinksManager from './PressLinksManager'
-import { DOCUMENT_CATEGORIES, TECH_TEXTS } from '../../lib/press'
+import { CAMPAIGN_TEXTS, DOCUMENT_CATEGORIES, FACT_TEXTS, TECH_TEXTS } from '../../lib/press'
 
 export default function PressKitManager() {
   const [files, setFiles] = useState([])
@@ -135,6 +135,19 @@ export default function PressKitManager() {
   return (
     <div className={shared.editor}>
       <PressTextsEditor />
+      <PressTextsEditor
+        fields={FACT_TEXTS}
+        summary="Faktaboks og kontakt"
+        hint="Vises på /press. Én linje per punkt, «Etikett: verdi», f.eks. «Duration: 2 × 50 min with interval». E-postadresser blir klikkbare."
+        saveLabel="Lagre faktaboks og kontakt"
+      />
+      <PressTextsEditor
+        fields={CAMPAIGN_TEXTS}
+        summary="Kampanjepakke for arrangører"
+        hint="Ferdige tekster arrangøren kopierer, én per fase fram mot konserten. La [STED], [DATO] osv. stå i hakeparentes; dem fyller arrangøren ut. Plakat og grafikk lastes opp under Dokumenter med kategori «Presse»."
+        saveLabel="Lagre kampanjetekster"
+        open={false}
+      />
       <PressLinksManager />
 
       <PressTextsEditor

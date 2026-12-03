@@ -241,3 +241,33 @@ test('utvalgte sitater vises med kilde og kan kopieres ferdig formatert', async 
   expect([...screen.getByRole('navigation', { name: 'Sections on this page' }).querySelectorAll('a')].map((a) => a.textContent))
     .toEqual(['Quotes', 'Logo'])
 })
+
+test('faktaboks, kampanjepakke og kontakt vises når de er fylt ut', async () => {
+  mockTables({
+    texts: [
+      { key: 'facts', body: 'Founded: 2017\nDuration: 2 × 50 min' },
+      { key: 'contacts', body: 'Booking: shineonyouband@gmail.com' },
+      { key: 'campaign_ticket_no', body: 'Billetter: [BILLETTLENKE]' },
+      { key: 'campaign_post1_sv', body: 'Biljetterna är släppta!' },
+      { key: 'campaign_post2_sv', body: '  ' },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByRole('heading', { name: 'Facts' })).toBeInTheDocument()
+  expect(screen.getByText('Founded')).toBeInTheDocument()
+  expect(screen.getByText('2 × 50 min')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'shineonyouband@gmail.com' }))
+    .toHaveAttribute('href', 'mailto:shineonyouband@gmail.com')
+
+  expect(screen.getByRole('heading', { name: 'Campaign kit' })).toBeInTheDocument()
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Norsk', 'Svenska'])
+  expect(screen.getByText('Billetter: [BILLETTLENKE]')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'Svenska' }))
+  expect(screen.getByText('Biljetterna är släppta!')).toBeInTheDocument()
+  expect(screen.getByText('When tickets go on sale.')).toBeInTheDocument()
+  expect(screen.queryByText(/Post 2/)).not.toBeInTheDocument()
+
+  const nav = screen.getByRole('navigation', { name: 'Sections on this page' })
+  expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Facts', 'Campaign kit', 'Logo', 'Contact'])
+})
