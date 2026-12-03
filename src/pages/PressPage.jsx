@@ -206,8 +206,7 @@ export default function PressPage() {
             <div id="quotes" className={styles.texts}>
               <h2>What audiences say</h2>
               <p className={styles.sectionNote}>
-                Free to use on ticket pages, posters and social media. More on the{' '}
-                <Link to="/reviews">reviews page</Link>.
+                Free to use on ticket pages, posters and social media.
               </p>
               {quotes.map((q) => {
                 const attribution = quoteAttribution(q)

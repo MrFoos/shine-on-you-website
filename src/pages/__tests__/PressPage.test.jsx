@@ -235,7 +235,6 @@ test('utvalgte sitater vises med kilde og kan kopieres ferdig formatert', async 
   expect(await screen.findByRole('heading', { name: 'What audiences say' })).toBeInTheDocument()
   expect(screen.getByText('Kari N., Hamar · Oct 2025')).toBeInTheDocument()
   expect(screen.getByText('Audience member')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'reviews page' })).toHaveAttribute('href', '/reviews')
 
   fireEvent.click(screen.getAllByRole('button', { name: 'Copy quote' })[0])
   await waitFor(() => expect(writeText).toHaveBeenCalledWith('“Goosebumps from the first note!” – Kari N., Hamar · Oct 2025'))
