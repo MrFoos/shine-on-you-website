@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase'
 import { storageUpload, storageRemove } from '../../lib/auditStorage'
 import { sortPressKitFiles } from '../../lib/presskit'
 import shared from './AdminShared.module.css'
+import PressTextsEditor from './PressTextsEditor'
+import PressLinksManager from './PressLinksManager'
 
 export default function PressKitManager() {
   const [files, setFiles] = useState([])
@@ -120,6 +122,10 @@ export default function PressKitManager() {
 
   return (
     <div className={shared.editor}>
+      <PressTextsEditor />
+      <PressLinksManager />
+
+      <h3>Dokumenter</h3>
       <p className={shared.fieldHint}>
         Filene vises på shineonyou.no/press, under logoene. Dra for å sortere.
         Logoene ligger i koden og styres ikke herfra.
