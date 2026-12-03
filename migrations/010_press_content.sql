@@ -1,4 +1,4 @@
--- Presseskriv og lenker til /press, redigert fra admin-fanen «Press Kit».
+-- Presseskriv og lenker til /press (svensk kom i 011), redigert fra admin-fanen «Press Kit».
 -- Run in Supabase SQL editor. Safe to run multiple times.
 --
 -- Background: del 2 av promostrategien (plan soy-press-utvidelse.md),
@@ -9,7 +9,7 @@
 
 create table if not exists public.press_texts (
   id         bigint generated always as identity primary key,
-  key        text not null unique,   -- short_en, long_en, short_no, long_no
+  key        text not null unique,   -- short_en, long_en, short_no, long_no (+ _sv i 011)
   body       text not null default '',
   updated_at timestamptz not null default now()
 );

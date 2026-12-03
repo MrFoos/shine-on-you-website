@@ -5,7 +5,7 @@ import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 import { sortPressKitFiles } from '../lib/presskit'
-import { PRESS_TEXTS, displayHost, wordCount } from '../lib/press'
+import { PRESS_LANGUAGES, PRESS_TEXTS, displayHost, wordCount } from '../lib/press'
 import styles from './PressPage.module.css'
 
 const BASE = '/press/logo'
@@ -100,9 +100,10 @@ export default function PressPage() {
       .then(({ data }) => setLinks(data ?? []))
   }, [])
 
-  const textGroups = ['English', 'Norsk']
-    .map((lang) => ({
+  const textGroups = PRESS_LANGUAGES
+    .map(({ lang, code }) => ({
       lang,
+      code,
       items: PRESS_TEXTS.filter((t) => t.lang === lang && texts[t.key]?.trim()),
     }))
     .filter((g) => g.items.length > 0)
@@ -131,7 +132,7 @@ export default function PressPage() {
             <div className={styles.texts}>
               <h2>Press texts</h2>
               {textGroups.map((group) => (
-                <section key={group.lang} lang={group.lang === 'Norsk' ? 'no' : 'en'}>
+                <section key={group.lang} lang={group.code}>
                   <h3>{group.lang}</h3>
                   {group.items.map((t) => (
                     <PressText key={t.key} title={t.title} body={texts[t.key]} />

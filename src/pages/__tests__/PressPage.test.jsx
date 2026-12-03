@@ -160,6 +160,7 @@ test('presseskriv vises per språk med ordtelling, tomme tekster skjules', async
       { key: 'short_en', body: 'Shine On You is a tribute band.' },
       { key: 'long_en', body: '   ' },
       { key: 'short_no', body: 'Shine On You er et tributeband.' },
+      { key: 'short_sv', body: 'Shine On You är ett tributeband.' },
     ],
   })
   renderPage()
@@ -167,9 +168,10 @@ test('presseskriv vises per språk med ordtelling, tomme tekster skjules', async
   expect(await screen.findByText('Press texts')).toBeInTheDocument()
   expect(screen.getByText('English')).toBeInTheDocument()
   expect(screen.getByText('Norsk')).toBeInTheDocument()
+  expect(screen.getByText('Svenska').closest('section')).toHaveAttribute('lang', 'sv')
   expect(screen.getByText('Shine On You is a tribute band.')).toBeInTheDocument()
   expect(screen.queryByText('Long')).not.toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: 'Copy text' })).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: 'Copy text' })).toHaveLength(3)
 })
 
 test('kopier-knappen legger teksten på utklippstavla', async () => {
