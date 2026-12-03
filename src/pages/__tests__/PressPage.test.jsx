@@ -24,11 +24,12 @@ import { ZIP_NAME, collectFiles, createZip, readZipEntries } from '../../../scri
 function result(data) {
   const p = Promise.resolve({ data, error: null })
   p.order = () => p
+  p.eq = () => p
   return p
 }
 
-function mockTables({ documents = [], texts = [], links = [] } = {}) {
-  const byTable = { presskit_files: documents, press_texts: texts, press_links: links }
+function mockTables({ documents = [], texts = [], links = [], quotes = [] } = {}) {
+  const byTable = { presskit_files: documents, press_texts: texts, press_links: links, reviews: quotes }
   supabase.from.mockImplementation((table) => ({
     select: () => result(byTable[table] ?? []),
   }))
@@ -218,4 +219,25 @@ test('lenkene vises i rekkefølge med domene, og åpnes i ny fane', async () => 
   expect(yt).toHaveTextContent('YouTubeyoutube.com')
   expect(yt).toHaveAttribute('target', '_blank')
   expect(screen.getByRole('link', { name: /Spotify/ })).toHaveTextContent('open.spotify.com')
+})
+
+test('utvalgte sitater vises med kilde og kan kopieres ferdig formatert', async () => {
+  const writeText = vi.fn().mockResolvedValue()
+  Object.assign(navigator, { clipboard: { writeText } })
+  mockTables({
+    quotes: [
+      { id: 1, quote: 'Goosebumps from the first note!', author: 'Kari N.', venue: 'Hamar', concert_date: '2025-10-11' },
+      { id: 2, quote: 'Like hearing the original.', author: null, venue: null, concert_date: null },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByRole('heading', { name: 'What audiences say' })).toBeInTheDocument()
+  expect(screen.getByText('Kari N., Hamar · Oct 2025')).toBeInTheDocument()
+  expect(screen.getByText('Audience member')).toBeInTheDocument()
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Copy quote' })[0])
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('“Goosebumps from the first note!” – Kari N., Hamar · Oct 2025'))
+  expect([...screen.getByRole('navigation', { name: 'Sections on this page' }).querySelectorAll('a')].map((a) => a.textContent))
+    .toEqual(['Quotes', 'Logo'])
 })

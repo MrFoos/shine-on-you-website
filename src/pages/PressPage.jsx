@@ -6,6 +6,7 @@ import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 import { sortPressKitFiles } from '../lib/presskit'
+import { formatKicker } from '../lib/reviews'
 import { PRESS_LANGUAGES, PRESS_TEXTS, documentsIn, displayHost, wordCount } from '../lib/press'
 import styles from './PressPage.module.css'
 
@@ -52,11 +53,16 @@ const GUIDELINES = [
   'For print, use the PDFs. They are vector files and scale to any size without loss of quality.',
 ]
 
-function PressText({ title, body }) {
+/** «Kari N., Hamar · Oct 2025», med «Audience member» når navnet mangler, som på /reviews. */
+function quoteAttribution(q) {
+  return [q.author || 'Audience member', formatKicker(q)].filter(Boolean).join(', ')
+}
+
+function CopyButton({ text, label = 'Copy text' }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(body)
+      await navigator.clipboard.writeText(text)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -64,12 +70,18 @@ function PressText({ title, body }) {
     }
   }
   return (
+    <button type="button" className={styles.copyBtn} onClick={copy}>
+      {copied ? 'Copied ✓' : label}
+    </button>
+  )
+}
+
+function PressText({ title, body }) {
+  return (
     <article className={styles.textCard}>
       <div className={styles.textHead}>
         <h4>{title} <span className={styles.fileMeta}>· {wordCount(body)} words</span></h4>
-        <button type="button" className={styles.copyBtn} onClick={copy}>
-          {copied ? 'Copied ✓' : 'Copy text'}
-        </button>
+        <CopyButton text={body} />
       </div>
       <p className={styles.textBody}>{body}</p>
     </article>
@@ -85,6 +97,8 @@ export default function PressPage() {
   // seksjonene; logoene under virker uansett.
   const [texts, setTexts] = useState({})
   const [links, setLinks] = useState([])
+  // De utvalgte publikumssitatene fra /reviews, til billettsider og plakater.
+  const [quotes, setQuotes] = useState([])
   const [activeLang, setActiveLang] = useState(null)
 
   useEffect(() => {
@@ -101,6 +115,13 @@ export default function PressPage() {
       .select('id, label, url, sort_order')
       .order('sort_order')
       .then(({ data }) => setLinks(data ?? []))
+    supabase
+      .from('reviews')
+      .select('id, quote, author, venue, concert_date')
+      .eq('is_published', true)
+      .eq('is_featured', true)
+      .order('sort_order')
+      .then(({ data }) => setQuotes(data ?? []))
   }, [])
 
   const textGroups = PRESS_LANGUAGES
@@ -114,6 +135,7 @@ export default function PressPage() {
 
   const sections = [
     currentGroup && { id: 'press-texts', label: 'Press texts' },
+    quotes.length > 0 && { id: 'quotes', label: 'Quotes' },
     links.length > 0 && { id: 'links', label: 'Links' },
     { id: 'logo', label: 'Logo' },
     documents.length > 0 && { id: 'documents', label: 'Documents' },
@@ -177,6 +199,27 @@ export default function PressPage() {
                   <PressText key={t.key} title={t.title} body={texts[t.key]} />
                 ))}
               </section>
+            </div>
+          )}
+
+          {quotes.length > 0 && (
+            <div id="quotes" className={styles.texts}>
+              <h2>What audiences say</h2>
+              <p className={styles.sectionNote}>
+                Free to use on ticket pages, posters and social media.
+              </p>
+              {quotes.map((q) => {
+                const attribution = quoteAttribution(q)
+                return (
+                  <figure key={q.id} className={styles.textCard}>
+                    <blockquote className={styles.quote}>“{q.quote}”</blockquote>
+                    <div className={styles.textHead}>
+                      <figcaption className={styles.fileMeta}>{attribution}</figcaption>
+                      <CopyButton text={`“${q.quote}” – ${attribution}`} label="Copy quote" />
+                    </div>
+                  </figure>
+                )
+              })}
             </div>
           )}
 
