@@ -52,6 +52,7 @@ export default function ReviewsPage() {
   const [reviews, setReviews] = useState([])
   const [background, setBackground] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const columnCount = useColumnCount()
 
   useEffect(() => {
@@ -62,11 +63,22 @@ export default function ReviewsPage() {
         .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity, reviews_card_opacity')
         .eq('id', 1)
         .single(),
-    ]).then(([{ data: rows }, { data: settings }]) => {
-      setReviews(rows ?? [])
-      setBackground(settings ?? null)
-      setLoading(false)
-    })
+    ])
+      .then(([{ data: rows, error }, { data: settings }]) => {
+        // En feil her er ofte manglende GRANT eller RLS; vis den i stedet for å
+        // late som det ikke finnes sitater. Bakgrunnen er valgfri og feiler stille.
+        if (error) {
+          console.error('[reviews]', error.message)
+          setFailed(true)
+        }
+        setReviews(rows ?? [])
+        setBackground(settings ?? null)
+      })
+      .catch((err) => {
+        console.error('[reviews]', err)
+        setFailed(true)
+      })
+      .finally(() => setLoading(false))
   }, [])
 
   const bgImage = background?.reviews_background_image || null
@@ -86,7 +98,7 @@ export default function ReviewsPage() {
         {/* Bildet ligger i et sticky lag som følger med mens man scroller gjennom
             kortene, i stedet for å strekkes over hele den lange seksjonen. */}
         <div className={styles.backdrop} aria-hidden="true">
-          {bgImage && <div className={styles.image} style={{ backgroundImage: `url(${bgImage})` }} />}
+          {bgImage && <div className={styles.image} style={{ backgroundImage: `url(${JSON.stringify(bgImage)})` }} />}
           <div className={styles.overlay} style={{ background: `rgba(0, 0, 0, ${overlay})` }} />
         </div>
 
@@ -96,6 +108,8 @@ export default function ReviewsPage() {
 
           {loading ? (
             <div role="status" aria-label="Loading reviews"><div className="events-spinner" /></div>
+          ) : failed ? (
+            <p className={styles.empty}>Reviews could not be loaded right now. Please try again later.</p>
           ) : reviews.length === 0 ? (
             <p className={styles.empty}>No reviews have been added yet.</p>
           ) : (

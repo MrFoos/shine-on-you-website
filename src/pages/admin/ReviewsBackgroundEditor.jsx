@@ -19,7 +19,13 @@ export default function ReviewsBackgroundEditor() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  // Til innstillingene er lest inn, står skjemaet på standardverdier. Lagring
+  // da ville skrevet dem over de ekte verdiene, så alt er sperret til da.
+  const [loaded, setLoaded] = useState(false)
   const fileInputRef = useRef(null)
+  const savedTimerRef = useRef(null)
+
+  useEffect(() => () => clearTimeout(savedTimerRef.current), [])
 
   useEffect(() => {
     supabase
@@ -36,15 +42,18 @@ export default function ReviewsBackgroundEditor() {
           ...prev,
           ...Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, v ?? prev[k]])),
         }))
+        setLoaded(true)
       })
   }, [])
 
-  const save = async (next) => {
+  // `patch` inneholder bare feltene som skal endres. update rører ikke resten,
+  // så en opplasting kan ikke overskrive en slider som ble justert underveis.
+  const save = async (patch) => {
     setSaving(true)
     setError('')
     const { error } = await supabase
       .from('settings')
-      .update({ ...next, updated_at: new Date().toISOString() })
+      .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('id', 1)
     setSaving(false)
     if (error) {
@@ -52,7 +61,8 @@ export default function ReviewsBackgroundEditor() {
       return false
     }
     setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    clearTimeout(savedTimerRef.current)
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2000)
     return true
   }
 
@@ -68,11 +78,10 @@ export default function ReviewsBackgroundEditor() {
       setError(`Opplastingen feilet: ${error.message}`)
     } else {
       const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
-      const next = { ...form, reviews_background_image: publicUrl }
       // Lagres med en gang, ellers blir fila liggende ubrukt hvis man glemmer å trykke Lagre.
       // Feiler lagringen, ryddes fila bort igjen så den ikke blir liggende som søppel.
-      if (await save(next)) {
-        setForm(next)
+      if (await save({ reviews_background_image: publicUrl })) {
+        setForm((prev) => ({ ...prev, reviews_background_image: publicUrl }))
       } else {
         await storageRemove(BUCKET, [path])
       }
@@ -84,11 +93,13 @@ export default function ReviewsBackgroundEditor() {
   const handleRemove = async () => {
     const url = form.reviews_background_image
     if (!url || !window.confirm('Fjerne bakgrunnsbildet?')) return
-    const next = { ...form, reviews_background_image: '' }
-    if (!(await save(next))) return
-    setForm(next)
+    if (!(await save({ reviews_background_image: '' }))) return
+    setForm((prev) => ({ ...prev, reviews_background_image: '' }))
     const path = url.split(`/${BUCKET}/`)[1]
-    if (path) await storageRemove(BUCKET, [path])
+    if (path) {
+      const { error } = await storageRemove(BUCKET, [path])
+      if (error) setError(`Bildet er fjernet fra siden, men fila ble ikke slettet: ${error.message}`)
+    }
   }
 
   return (
@@ -113,7 +124,7 @@ export default function ReviewsBackgroundEditor() {
           </div>
         ) : (
           <div>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUpload} disabled={uploading} />
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUpload} disabled={!loaded || uploading} />
             {uploading && <span> Laster opp…</span>}
           </div>
         )}
@@ -165,7 +176,16 @@ export default function ReviewsBackgroundEditor() {
       </div>
 
       <div className={shared.formActions}>
-        <button type="button" onClick={() => save(form)} disabled={saving}>
+        {/* Bilde-URL-en sendes ikke med her; den lagres bare ved opplasting og fjerning. */}
+        <button
+          type="button"
+          onClick={() => save({
+            reviews_background_credit: form.reviews_background_credit,
+            reviews_overlay_opacity: form.reviews_overlay_opacity,
+            reviews_card_opacity: form.reviews_card_opacity,
+          })}
+          disabled={!loaded || saving}
+        >
           {saving ? 'Lagrer…' : saved ? 'Lagret ✓' : 'Lagre bakgrunn'}
         </button>
       </div>

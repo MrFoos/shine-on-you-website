@@ -95,10 +95,31 @@ test('sitat uten navn og sted får fallback-navn og ingen kicker', async () => {
   expect(screen.queryByText('Photo:', { exact: false })).not.toBeInTheDocument()
 })
 
-test('tom liste og feil gir tom-melding i stedet for å krasje', async () => {
-  mockReviews({ data: null, error: { message: 'nope' } })
+test('tom liste gir tom-melding', async () => {
+  mockReviews({ data: [], error: null })
   renderPage()
   expect(await screen.findByText('No reviews have been added yet.')).toBeInTheDocument()
+})
+
+test('feil fra databasen vises som feil, ikke som tom liste', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  mockReviews({ data: null, error: { message: 'permission denied' } })
+  renderPage()
+  expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument()
+  expect(screen.queryByText('No reviews have been added yet.')).not.toBeInTheDocument()
+})
+
+test('nettverksfeil gir ikke evig spinner', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const rejected = () => Promise.reject(new TypeError('Failed to fetch'))
+  supabase.from.mockImplementation(() => ({
+    select: () => ({
+      eq: () => ({ order: rejected, single: rejected }),
+    }),
+  }))
+  renderPage()
+  expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
 test('kicker og kolonnefordeling', () => {

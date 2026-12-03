@@ -16,6 +16,9 @@
   top: 0;
   height: 100vh;
   margin-bottom: -100vh;
+  /* svh endrer seg ikke når adressefeltet på mobil vises og skjules. */
+  height: 100svh;
+  margin-bottom: -100svh;
   overflow: hidden;
   pointer-events: none;
 }

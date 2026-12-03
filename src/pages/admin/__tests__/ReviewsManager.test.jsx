@@ -133,3 +133,26 @@ test('rediger fyller skjemaet og lagrer med update', async () => {
   expect(calls.update[0].patch).toMatchObject({ author: 'Kari Nordmann', venue: 'Hamar kulturhus' })
   expect(calls.update[0].patch).not.toHaveProperty('id')
 })
+
+test('bakgrunn kan ikke lagres før innstillingene er lest inn', async () => {
+  let resolveSettings
+  const updates = []
+  supabase.from.mockImplementation((table) => table === 'settings'
+    ? {
+        select: () => ({ eq: () => ({ single: () => new Promise((r) => { resolveSettings = r }) }) }),
+        update: (patch) => { updates.push(patch); return { eq: () => Promise.resolve({ error: null }) } },
+      }
+    : { select: () => ({ order: () => Promise.resolve({ data: [], error: null }) }) })
+
+  render(<ReviewsManager />)
+  const button = screen.getByRole('button', { name: 'Lagre bakgrunn' })
+  expect(button).toBeDisabled()
+
+  resolveSettings({ data: { reviews_background_image: 'https://x.test/bg.jpg', reviews_background_credit: 'Espen', reviews_overlay_opacity: 0.5, reviews_card_opacity: 0.8 }, error: null })
+  await waitFor(() => expect(button).toBeEnabled())
+
+  fireEvent.click(button)
+  await waitFor(() => expect(updates).toHaveLength(1))
+  expect(updates[0]).not.toHaveProperty('reviews_background_image')
+  expect(updates[0]).toMatchObject({ reviews_background_credit: 'Espen', reviews_card_opacity: 0.8 })
+})
