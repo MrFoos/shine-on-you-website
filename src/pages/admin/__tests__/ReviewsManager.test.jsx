@@ -57,9 +57,45 @@ test('nytt sitat lagres med tomme felt som null og havner sist', async () => {
     author: null,
     source_url: null,
     concert_date: null,
+    quote_original: null,
+    language: null,
     is_published: false,
     sort_order: 2,
   })
+})
+
+test('oversatt sitat lagrer original og språk', async () => {
+  const calls = mockTable()
+  render(<ReviewsManager />)
+  await screen.findByText('Gåsehud fra første tone!')
+
+  expect(screen.queryByLabelText('Originaltekst')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Originalspråk'), { target: { value: 'sv' } })
+  fireEvent.change(screen.getByLabelText('Originaltekst'), { target: { value: 'Bästa konserten på länge.' } })
+  fireEvent.change(screen.getByLabelText('Engelsk oversettelse'), { target: { value: 'Best concert in ages.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Legg til sitat' }))
+
+  await waitFor(() => expect(calls.insert).toHaveLength(1))
+  expect(calls.insert[0][0]).toMatchObject({
+    quote: 'Best concert in ages.',
+    quote_original: 'Bästa konserten på länge.',
+    language: 'sv',
+  })
+})
+
+test('bytter man tilbake til engelsk, forkastes originalteksten', async () => {
+  const calls = mockTable()
+  render(<ReviewsManager />)
+  await screen.findByText('Gåsehud fra første tone!')
+
+  fireEvent.change(screen.getByLabelText('Originalspråk'), { target: { value: 'no' } })
+  fireEvent.change(screen.getByLabelText('Originaltekst'), { target: { value: 'Helt rått' } })
+  fireEvent.change(screen.getByLabelText('Originalspråk'), { target: { value: '' } })
+  fireEvent.change(screen.getByLabelText('Sitat'), { target: { value: 'Awesome' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Legg til sitat' }))
+
+  await waitFor(() => expect(calls.insert).toHaveLength(1))
+  expect(calls.insert[0][0]).toMatchObject({ quote_original: null, language: null })
 })
 
 test('avkrysning for publisert oppdaterer bare det feltet', async () => {
