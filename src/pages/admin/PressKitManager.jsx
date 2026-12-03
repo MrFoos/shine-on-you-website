@@ -5,12 +5,14 @@ import { sortPressKitFiles } from '../../lib/presskit'
 import shared from './AdminShared.module.css'
 import PressTextsEditor from './PressTextsEditor'
 import PressLinksManager from './PressLinksManager'
+import { DOCUMENT_CATEGORIES, TECH_TEXTS } from '../../lib/press'
 
 export default function PressKitManager() {
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [label, setLabel] = useState('')
+  const [category, setCategory] = useState('technical')
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const dragIndexRef = useRef(null)
   const fileInputRef = useRef(null)
@@ -41,7 +43,7 @@ export default function PressKitManager() {
     } else {
       const { error: insertError } = await supabase
         .from('presskit_files')
-        .insert([{ label: label.trim(), storage_path: path, sort_order: files.length }])
+        .insert([{ label: label.trim(), storage_path: path, category, sort_order: files.length }])
 
       if (insertError) {
         // Fila ligger i storage, men uten rad er den usynlig — rydd opp, ellers
@@ -75,6 +77,16 @@ export default function PressKitManager() {
 
     if (deleteError) setError(`Kunne ikke slette raden: ${deleteError.message}`)
     fetch()
+  }
+
+  const handleCategory = async (item, value) => {
+    setError('')
+    setFiles((prev) => prev.map((f) => (f.id === item.id ? { ...f, category: value } : f)))
+    const { error } = await supabase.from('presskit_files').update({ category: value }).eq('id', item.id)
+    if (error) {
+      setError(`Kunne ikke endre kategori: ${error.message}`)
+      fetch()
+    }
   }
 
   const handleDragStart = (index) => {
@@ -125,10 +137,18 @@ export default function PressKitManager() {
       <PressTextsEditor />
       <PressLinksManager />
 
+      <PressTextsEditor
+        fields={TECH_TEXTS}
+        summary="Tekst på /tech"
+        hint="Vises øverst på shineonyou.no/tech, for teknisk sjef: kontakt for produksjon, rigg- og lydsjekktider, strøm, behov for lys og video. Ikke legg inn honorar eller private telefonnumre."
+        saveLabel="Lagre tekst"
+      />
+
       <h3>Dokumenter</h3>
       <p className={shared.fieldHint}>
-        Filene vises på shineonyou.no/press, under logoene. Dra for å sortere.
-        Logoene ligger i koden og styres ikke herfra.
+        «Teknisk» vises på shineonyou.no/tech (rider, stageplot, inputliste),
+        «Presse» på shineonyou.no/press. Dra for å sortere. Logoene ligger i
+        koden og styres ikke herfra.
       </p>
 
       {error && <p className={shared.error}>{error}</p>}
@@ -142,6 +162,12 @@ export default function PressKitManager() {
             onChange={(e) => setLabel(e.target.value)}
             placeholder="f.eks. Teknisk rider, Stageplot"
           />
+        </div>
+        <div className={shared.formRow}>
+          <label htmlFor="presskit-category">Vises på</label>
+          <select id="presskit-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            {DOCUMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
         </div>
         <div className={shared.formRow}>
           <label>Fil</label>
@@ -167,6 +193,13 @@ export default function PressKitManager() {
             onDragEnd={handleDragEnd}
           >
             <span>{f.label}</span>
+            <select
+              aria-label={`Kategori for ${f.label}`}
+              value={f.category ?? 'technical'}
+              onChange={(e) => handleCategory(f, e.target.value)}
+            >
+              {DOCUMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
             <a href={getUrl(f.storage_path)} target="_blank" rel="noreferrer">Last ned</a>
             <button onClick={() => handleDelete(f)}>Slett</button>
           </div>

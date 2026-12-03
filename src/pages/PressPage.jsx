@@ -5,7 +5,7 @@ import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 import { sortPressKitFiles } from '../lib/presskit'
-import { PRESS_LANGUAGES, PRESS_TEXTS, displayHost, wordCount } from '../lib/press'
+import { PRESS_LANGUAGES, PRESS_TEXTS, documentsIn, displayHost, wordCount } from '../lib/press'
 import styles from './PressPage.module.css'
 
 const BASE = '/press/logo'
@@ -76,7 +76,8 @@ function PressText({ title, body }) {
 }
 
 export default function PressPage() {
-  // Dokumentene bandet selv laster opp i admin — rider, stageplot og lignende.
+  // Dokumentene bandet laster opp i admin med kategori «Presse». Rider og
+  // stageplot ligger på /tech.
   // Logoene over ligger i repoet, se BRANDING.md for hvorfor.
   const [documents, setDocuments] = useState([])
   // Presseskriv og lenker redigeres i admin. Feiler hentingen, skjules
@@ -89,7 +90,7 @@ export default function PressPage() {
     supabase
       .from('presskit_files')
       .select('*')
-      .then(({ data }) => setDocuments(sortPressKitFiles(data)))
+      .then(({ data }) => setDocuments(sortPressKitFiles(documentsIn(data, 'press'))))
     supabase
       .from('press_texts')
       .select('key, body')

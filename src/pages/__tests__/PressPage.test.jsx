@@ -136,8 +136,9 @@ test('dokumentseksjonen vises ikke når bandet ikke har lastet opp noe', async (
 
 test('dokumenter fra admin vises i sortert rekkefølge, med filtype', async () => {
   mockDocuments([
-    { id: 2, label: 'Stageplot', storage_path: '2-stageplot.png', sort_order: 1, created_at: '2026-01-02' },
-    { id: 1, label: 'Teknisk rider', storage_path: '1-rider.pdf', sort_order: 0, created_at: '2026-01-01' },
+    { id: 2, label: 'Stageplot', storage_path: '2-stageplot.png', category: 'press', sort_order: 1, created_at: '2026-01-02' },
+    { id: 1, label: 'Teknisk rider', storage_path: '1-rider.pdf', category: 'press', sort_order: 0, created_at: '2026-01-01' },
+    { id: 3, label: 'Inputliste', storage_path: '3-input.pdf', category: 'technical', sort_order: 2, created_at: '2026-01-03' },
   ])
 
   renderPage()
@@ -145,6 +146,7 @@ test('dokumenter fra admin vises i sortert rekkefølge, med filtype', async () =
   const links = await screen.findAllByRole('link', { name: /Teknisk rider|Stageplot/ })
   expect(links.map((a) => a.textContent)).toEqual(['Teknisk riderPDF', 'StageplotPNG'])
   expect(links[0]).toHaveAttribute('href', 'https://supabase.test/1-rider.pdf')
+  expect(screen.queryByText('Inputliste')).not.toBeInTheDocument()
 })
 
 test('presseskriv og lenker vises ikke før de er lagt inn', async () => {

@@ -91,6 +91,16 @@ the URL from passing it on. If that ever becomes a problem, move the route to
 something unguessable (`/press-a7f3c9`) — that is a one-line change in
 `App.jsx`.
 
+### `/tech` follows the same rules
+
+`/tech` is the venue-facing sibling of `/press`: technical rider, stage plot and
+a production note for the venue's technical crew. It is unlisted in the same
+way: no nav link, not in the sitemap, `noindex` from react-helmet, and a static
+`dist/tech/index.html` from `generate-press-html.js`. It has no nginx snippet,
+because all its files are served from Supabase, where `X-Robots-Tag` cannot
+reach anyway. Which page a document appears on is set per file in admin
+(`presskit_files.category`, migration 012).
+
 ### Two sources, on purpose
 
 The page has two kinds of downloads, and they are managed in different places:

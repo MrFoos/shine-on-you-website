@@ -24,3 +24,22 @@ export function displayHost(url) {
     return ''
   }
 }
+
+// Fri tekst øverst på /tech: produksjonskontakt, rigg-tider, behov og lignende.
+export const TECH_TEXTS = [
+  { key: 'tech_notes', label: 'Informasjon til teknisk sjef', rows: 10 },
+]
+
+export const DOCUMENT_CATEGORIES = [
+  { value: 'technical', label: 'Teknisk (/tech)' },
+  { value: 'press', label: 'Presse (/press)' },
+]
+
+/**
+ * Dokumentene i én kategori. Filtreres i JS av samme grunn som sorteringen i
+ * sortPressKitFiles: før migrering 012 finnes ikke kolonnen, og da regnes alt
+ * som teknisk, slik det var før /tech fantes.
+ */
+export function documentsIn(rows, category) {
+  return (rows ?? []).filter((r) => (r.category ?? 'technical') === category)
+}
