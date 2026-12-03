@@ -9,6 +9,7 @@ export default function PressTextsEditor({
   summary = 'Presseskriv',
   hint = 'Vises på /press med en kopier-knapp. Et tomt felt skjules på siden.',
   saveLabel = 'Lagre presseskriv',
+  open = true,
 }) {
   const [texts, setTexts] = useState({})
   const [original, setOriginal] = useState({})
@@ -55,7 +56,7 @@ export default function PressTextsEditor({
   }
 
   return (
-    <details className={shared.form} open>
+    <details className={shared.form} open={open}>
       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{summary}</summary>
       <p className={shared.fieldHint}>{hint}</p>
 

@@ -324,3 +324,86 @@
 .sectionNote a {
   color: #fff;
 }
+.textNote {
+  margin: -4px 0 12px;
+  color: #888;
+  font-size: 13px;
+}
+
+.facts {
+  margin: 0;
+  border-top: 1px solid #333;
+}
+
+.factRow {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #333;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.factRow dt {
+  color: #888;
+}
+
+.factRow dd {
+  margin: 0;
+  color: #ddd;
+  grid-column: 2;
+}
+
+.factRow a {
+  color: #fff;
+}
+
+.contact {
+  max-width: 720px;
+  margin: 64px auto 0;
+}
+
+.contact h2 {
+  margin-bottom: 24px;
+}
+
+#facts,
+#campaign,
+#contact {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 599px) {
+  .factRow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .factRow dd {
+    grid-column: 1;
+  }
+}
+
+.original {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #262626;
+}
+
+.originalLabel {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #cc0000;
+}
+
+.originalQuote {
+  margin: 0 0 8px;
+  color: #bbb;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-line;
+}

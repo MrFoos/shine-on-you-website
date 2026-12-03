@@ -43,3 +43,53 @@ export const DOCUMENT_CATEGORIES = [
 export function documentsIn(rows, category) {
   return (rows ?? []).filter((r) => (r.category ?? 'technical') === category)
 }
+
+// Kampanjepakken på /press: ferdige tekster arrangøren limer inn, én per fase
+// i promoplanen. På norsk og svensk, siden de går til lokalt publikum.
+// Hakeparentesene ([STED], [DATO] …) fyller arrangøren ut.
+const CAMPAIGN_ITEMS = [
+  { id: 'ticket', title: 'Ticket page', when: 'Ticket site and event listings.', admin: 'billettside', rows: 8 },
+  { id: 'event', title: 'Facebook event', when: 'Description for the Facebook event.', admin: 'Facebook-arrangement', rows: 8 },
+  { id: 'post1', title: 'Post 1 – tickets on sale', when: 'When tickets go on sale.', admin: 'innlegg 1, salgsstart', rows: 4 },
+  { id: 'post2', title: 'Post 2 – 3–4 weeks before', when: 'Three to four weeks before. Pair it with a quote or a reel.', admin: 'innlegg 2, 3–4 uker før', rows: 4 },
+  { id: 'post3', title: 'Post 3 – 2 weeks before', when: 'Two weeks before.', admin: 'innlegg 3, 2 uker før', rows: 4 },
+  { id: 'post4', title: 'Post 4 – concert week', when: 'In the week of the concert.', admin: 'innlegg 4, konsertuka', rows: 4 },
+]
+
+export const CAMPAIGN_TEXTS = [
+  { lang: 'Norsk', code: 'no' },
+  { lang: 'Svenska', code: 'sv' },
+].flatMap(({ lang, code }) =>
+  CAMPAIGN_ITEMS.map((item) => ({
+    key: `campaign_${item.id}_${code}`,
+    lang,
+    code,
+    title: item.title,
+    when: item.when,
+    label: `${lang} – ${item.admin}`,
+    rows: item.rows,
+  }))
+)
+
+export const CAMPAIGN_LANGUAGES = [...new Map(CAMPAIGN_TEXTS.map((t) => [t.lang, t.code])).entries()]
+  .map(([lang, code]) => ({ lang, code }))
+
+// Faktaboks og kontaktpunkter, én linje per punkt: «Etikett: verdi».
+export const FACT_TEXTS = [
+  { key: 'facts', label: 'Faktaboks (én linje per punkt, «Etikett: verdi», på engelsk)', rows: 8 },
+  { key: 'contacts', label: 'Kontaktpunkter (én linje per punkt, «Hva: hvem/adresse», på engelsk)', rows: 4 },
+]
+
+/** «Duration: 2 × 50 min» → { label: 'Duration', value: '2 × 50 min' }. Linjer uten kolon blir bare verdi. */
+export function parseFactLines(text) {
+  return (text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const i = line.indexOf(':')
+      // Kolon i en URL («https:») er ikke et skille mellom etikett og verdi.
+      if (i <= 0 || line.slice(i, i + 3) === '://') return { label: '', value: line }
+      return { label: line.slice(0, i).trim(), value: line.slice(i + 1).trim() }
+    })
+}

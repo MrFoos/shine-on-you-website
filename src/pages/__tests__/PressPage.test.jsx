@@ -241,3 +241,57 @@ test('utvalgte sitater vises med kilde og kan kopieres ferdig formatert', async 
   expect([...screen.getByRole('navigation', { name: 'Sections on this page' }).querySelectorAll('a')].map((a) => a.textContent))
     .toEqual(['Quotes', 'Logo'])
 })
+
+test('faktaboks, kampanjepakke og kontakt vises når de er fylt ut', async () => {
+  mockTables({
+    texts: [
+      { key: 'facts', body: 'Founded: 2017\nDuration: 2 × 50 min' },
+      { key: 'contacts', body: 'Booking: shineonyouband@gmail.com' },
+      { key: 'campaign_ticket_no', body: 'Billetter: [BILLETTLENKE]' },
+      { key: 'campaign_post1_sv', body: 'Biljetterna är släppta!' },
+      { key: 'campaign_post2_sv', body: '  ' },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByRole('heading', { name: 'Facts' })).toBeInTheDocument()
+  expect(screen.getByText('Founded')).toBeInTheDocument()
+  expect(screen.getByText('2 × 50 min')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'shineonyouband@gmail.com' }))
+    .toHaveAttribute('href', 'mailto:shineonyouband@gmail.com')
+
+  expect(screen.getByRole('heading', { name: 'Campaign kit' })).toBeInTheDocument()
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Norsk', 'Svenska'])
+  expect(screen.getByText('Billetter: [BILLETTLENKE]')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'Svenska' }))
+  expect(screen.getByText('Biljetterna är släppta!')).toBeInTheDocument()
+  expect(screen.getByText('When tickets go on sale.')).toBeInTheDocument()
+  expect(screen.queryByText(/Post 2/)).not.toBeInTheDocument()
+
+  const nav = screen.getByRole('navigation', { name: 'Sections on this page' })
+  expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Facts', 'Campaign kit', 'Logo', 'Contact'])
+})
+
+test('sitater med originaltekst viser og kopierer originalen med riktige anførselstegn', async () => {
+  const writeText = vi.fn().mockResolvedValue()
+  Object.assign(navigator, { clipboard: { writeText } })
+  mockTables({
+    quotes: [
+      { id: 1, quote: 'Best concert in ages.', quote_original: 'Bästa konserten på länge.', language: 'sv', author: 'Jan', venue: 'Göteborg', concert_date: '2025-03-01' },
+      { id: 2, quote: 'Goosebumps.', quote_original: 'Gåsehud.', language: 'no', author: null, venue: 'Hamar', concert_date: null },
+      { id: 3, quote: 'Brilliant.', quote_original: null, language: null, author: 'Ann', venue: null, concert_date: null },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByText('Original · Svenska')).toBeInTheDocument()
+  expect(screen.getByText('”Bästa konserten på länge.”').closest('[lang]')).toHaveAttribute('lang', 'sv')
+  expect(screen.getByText('«Gåsehud.»')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Copy original' })).toHaveLength(2)
+
+  const [sv, no] = screen.getAllByRole('button', { name: 'Copy original' })
+  fireEvent.click(sv)
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('”Bästa konserten på länge.” – Jan, Göteborg'))
+  fireEvent.click(no)
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('«Gåsehud.» – Hamar'))
+})

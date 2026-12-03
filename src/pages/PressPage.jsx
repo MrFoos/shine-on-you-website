@@ -7,7 +7,16 @@ import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 import { sortPressKitFiles } from '../lib/presskit'
 import { formatKicker } from '../lib/reviews'
-import { PRESS_LANGUAGES, PRESS_TEXTS, documentsIn, displayHost, wordCount } from '../lib/press'
+import {
+  CAMPAIGN_LANGUAGES,
+  CAMPAIGN_TEXTS,
+  PRESS_LANGUAGES,
+  PRESS_TEXTS,
+  documentsIn,
+  displayHost,
+  parseFactLines,
+  wordCount,
+} from '../lib/press'
 import styles from './PressPage.module.css'
 
 const BASE = '/press/logo'
@@ -53,9 +62,88 @@ const GUIDELINES = [
   'For print, use the PDFs. They are vector files and scale to any size without loss of quality.',
 ]
 
+/**
+ * Faner per språk; bare ett språk vises om gangen, ellers blir siden svært lang.
+ * `groups` er [{ lang, code, items }], uten tomme grupper.
+ */
+function LanguageTabs({ id, groups, renderItem }) {
+  const [active, setActive] = useState(null)
+  const current = groups.find((g) => g.code === active) ?? groups[0]
+  return (
+    <>
+      <div className={styles.langTabs} role="tablist" aria-label="Language">
+        {groups.map((group) => (
+          <button
+            key={group.code}
+            type="button"
+            role="tab"
+            id={`${id}-tab-${group.code}`}
+            aria-selected={group.code === current.code}
+            aria-controls={`${id}-panel-${group.code}`}
+            className={styles.langTab}
+            onClick={() => setActive(group.code)}
+          >
+            {group.lang}
+          </button>
+        ))}
+      </div>
+      <section
+        role="tabpanel"
+        id={`${id}-panel-${current.code}`}
+        aria-labelledby={`${id}-tab-${current.code}`}
+        lang={current.code}
+      >
+        {current.items.map(renderItem)}
+      </section>
+    </>
+  )
+}
+
+/** Gjør e-postadresser og nettadresser i en verdi klikkbare. */
+function linkify(value) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return <a href={`mailto:${value}`}>{value}</a>
+  if (/^https?:\/\/\S+$/.test(value)) return <a href={value} target="_blank" rel="noreferrer">{value}</a>
+  return value
+}
+
+function FactList({ text }) {
+  return (
+    <dl className={styles.facts}>
+      {parseFactLines(text).map(({ label, value }, i) => (
+        <div key={i} className={styles.factRow}>
+          {label && <dt>{label}</dt>}
+          <dd>{linkify(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /** «Kari N., Hamar · Oct 2025», med «Audience member» når navnet mangler, som på /reviews. */
 function quoteAttribution(q) {
   return [q.author || 'Audience member', formatKicker(q)].filter(Boolean).join(', ')
+}
+
+// Originalspråket til sitatene, med anførselstegnene som brukes på det språket.
+const ORIGINAL_LANGUAGES = {
+  no: { name: 'Norsk', open: '«', close: '»' },
+  sv: { name: 'Svenska', open: '”', close: '”' },
+  da: { name: 'Dansk', open: '»', close: '«' },
+}
+
+/** Originalteksten klar til å limes inn, eller null for sitater skrevet på engelsk. */
+function originalQuote(q) {
+  const lang = ORIGINAL_LANGUAGES[q.language]
+  const text = q.quote_original?.trim()
+  if (!lang || !text) return null
+  // Uten måned: «Oct 2025» er engelsk og passer ikke i en norsk eller svensk tekst.
+  const source = [q.author || null, q.venue].filter(Boolean).join(', ')
+  return {
+    ...lang,
+    code: q.language,
+    text,
+    copy: `${lang.open}${text}${lang.close}${source ? ` – ${source}` : ''}`,
+  }
 }
 
 function CopyButton({ text, label = 'Copy text' }) {
@@ -76,13 +164,14 @@ function CopyButton({ text, label = 'Copy text' }) {
   )
 }
 
-function PressText({ title, body }) {
+function PressText({ title, note, body }) {
   return (
     <article className={styles.textCard}>
       <div className={styles.textHead}>
         <h4>{title} <span className={styles.fileMeta}>· {wordCount(body)} words</span></h4>
         <CopyButton text={body} />
       </div>
+      {note && <p className={styles.textNote}>{note}</p>}
       <p className={styles.textBody}>{body}</p>
     </article>
   )
@@ -99,7 +188,6 @@ export default function PressPage() {
   const [links, setLinks] = useState([])
   // De utvalgte publikumssitatene fra /reviews, til billettsider og plakater.
   const [quotes, setQuotes] = useState([])
-  const [activeLang, setActiveLang] = useState(null)
 
   useEffect(() => {
     supabase
@@ -117,28 +205,34 @@ export default function PressPage() {
       .then(({ data }) => setLinks(data ?? []))
     supabase
       .from('reviews')
-      .select('id, quote, author, venue, concert_date')
+      .select('id, quote, quote_original, language, author, venue, concert_date')
       .eq('is_published', true)
       .eq('is_featured', true)
       .order('sort_order')
       .then(({ data }) => setQuotes(data ?? []))
   }, [])
 
-  const textGroups = PRESS_LANGUAGES
+  const groupTexts = (defs, languages) => languages
     .map(({ lang, code }) => ({
       lang,
       code,
-      items: PRESS_TEXTS.filter((t) => t.lang === lang && texts[t.key]?.trim()),
+      items: defs.filter((t) => t.lang === lang && texts[t.key]?.trim()),
     }))
     .filter((g) => g.items.length > 0)
-  const currentGroup = textGroups.find((g) => g.code === activeLang) ?? textGroups[0]
+  const textGroups = groupTexts(PRESS_TEXTS, PRESS_LANGUAGES)
+  const campaignGroups = groupTexts(CAMPAIGN_TEXTS, CAMPAIGN_LANGUAGES)
+  const facts = texts.facts?.trim()
+  const contacts = texts.contacts?.trim()
 
   const sections = [
-    currentGroup && { id: 'press-texts', label: 'Press texts' },
+    textGroups.length > 0 && { id: 'press-texts', label: 'Press texts' },
+    facts && { id: 'facts', label: 'Facts' },
     quotes.length > 0 && { id: 'quotes', label: 'Quotes' },
+    campaignGroups.length > 0 && { id: 'campaign', label: 'Campaign kit' },
     links.length > 0 && { id: 'links', label: 'Links' },
     { id: 'logo', label: 'Logo' },
     documents.length > 0 && { id: 'documents', label: 'Documents' },
+    contacts && { id: 'contact', label: 'Contact' },
   ].filter(Boolean)
 
   return (
@@ -169,36 +263,21 @@ export default function PressPage() {
             </nav>
           )}
 
-          {currentGroup && (
+          {textGroups.length > 0 && (
             <div id="press-texts" className={styles.texts}>
               <h2>Press texts</h2>
-              {/* Ett språk om gangen, ellers blir siden svært lang. */}
-              <div className={styles.langTabs} role="tablist" aria-label="Language">
-                {textGroups.map((group) => (
-                  <button
-                    key={group.code}
-                    type="button"
-                    role="tab"
-                    id={`lang-tab-${group.code}`}
-                    aria-selected={group.code === currentGroup.code}
-                    aria-controls={`lang-panel-${group.code}`}
-                    className={styles.langTab}
-                    onClick={() => setActiveLang(group.code)}
-                  >
-                    {group.lang}
-                  </button>
-                ))}
-              </div>
-              <section
-                role="tabpanel"
-                id={`lang-panel-${currentGroup.code}`}
-                aria-labelledby={`lang-tab-${currentGroup.code}`}
-                lang={currentGroup.code}
-              >
-                {currentGroup.items.map((t) => (
-                  <PressText key={t.key} title={t.title} body={texts[t.key]} />
-                ))}
-              </section>
+              <LanguageTabs
+                id="lang"
+                groups={textGroups}
+                renderItem={(t) => <PressText key={t.key} title={t.title} body={texts[t.key]} />}
+              />
+            </div>
+          )}
+
+          {facts && (
+            <div id="facts" className={styles.texts}>
+              <h2>Facts</h2>
+              <FactList text={facts} />
             </div>
           )}
 
@@ -206,10 +285,12 @@ export default function PressPage() {
             <div id="quotes" className={styles.texts}>
               <h2>What audiences say</h2>
               <p className={styles.sectionNote}>
-                Free to use on ticket pages, posters and social media.
+                Free to use on ticket pages, posters and social media. Quotes first written in
+                Norwegian or Swedish include the original, for local campaigns.
               </p>
               {quotes.map((q) => {
                 const attribution = quoteAttribution(q)
+                const original = originalQuote(q)
                 return (
                   <figure key={q.id} className={styles.textCard}>
                     <blockquote className={styles.quote}>“{q.quote}”</blockquote>
@@ -217,9 +298,39 @@ export default function PressPage() {
                       <figcaption className={styles.fileMeta}>{attribution}</figcaption>
                       <CopyButton text={`“${q.quote}” – ${attribution}`} label="Copy quote" />
                     </div>
+                    {original && (
+                      <div className={styles.original} lang={original.code}>
+                        <p className={styles.originalLabel}>Original · {original.name}</p>
+                        <blockquote className={styles.originalQuote}>
+                          {original.open}{original.text}{original.close}
+                        </blockquote>
+                        <div className={styles.textHead}>
+                          <span />
+                          <CopyButton text={original.copy} label="Copy original" />
+                        </div>
+                      </div>
+                    )}
                   </figure>
                 )
               })}
+            </div>
+          )}
+
+          {campaignGroups.length > 0 && (
+            <div id="campaign" className={styles.texts}>
+              <h2>Campaign kit</h2>
+              <p className={styles.sectionNote}>
+                Ready-made texts for promoters, one for each stage of the campaign. Fill in the parts
+                in [brackets]; quotes are in the section above. Posters and graphics are under
+                Documents, photos and reels in the <Link to="/media">media bank</Link>.
+              </p>
+              <LanguageTabs
+                id="campaign"
+                groups={campaignGroups}
+                renderItem={(t) => (
+                  <PressText key={t.key} title={t.title} note={t.when} body={texts[t.key]} />
+                )}
+              />
             </div>
           )}
 
@@ -307,6 +418,13 @@ export default function PressPage() {
               ))}
             </ul>
           </div>
+
+          {contacts && (
+            <div id="contact" className={styles.contact}>
+              <h2>Contact</h2>
+              <FactList text={contacts} />
+            </div>
+          )}
         </section>
       </main>
       <Footer />
