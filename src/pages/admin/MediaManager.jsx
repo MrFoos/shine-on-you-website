@@ -28,6 +28,8 @@ export default function MediaManager() {
   const [form, setForm] = useState(EMPTY)
   const [file, setFile] = useState(null)
   const [previewFile, setPreviewFile] = useState(null)
+  // Elementet som redigeres, eller null når skjemaet legger til nytt.
+  const [editing, setEditing] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [dragOverIndex, setDragOverIndex] = useState(null)
@@ -53,13 +55,32 @@ export default function MediaManager() {
     setForm((f) => ({ ...f, kind, source: DEFAULT_SOURCE[kind] }))
   }
 
-  const isUpload = form.source === 'upload'
+  // En opplastet fil kan ikke byttes ved redigering; slett og legg til på nytt.
+  const isUpload = editing ? Boolean(editing.storage_path) : form.source === 'upload'
   const validUrl = /^https?:\/\/\S+$/.test(form.url.trim())
-  const tooBig = isUpload && file && file.size > MAX_UPLOAD_BYTES
-  const canSubmit = !busy && (isUpload ? file && !tooBig : validUrl)
+  const tooBig = !editing && isUpload && file && file.size > MAX_UPLOAD_BYTES
+  const canSubmit = !busy && (editing ? isUpload || validUrl : isUpload ? file && !tooBig : validUrl)
+
+  const startEdit = (item) => {
+    setError('')
+    setEditing(item)
+    setForm({
+      kind: item.kind,
+      source: item.storage_path ? 'upload' : 'link',
+      url: item.url ?? '',
+      caption: item.caption ?? '',
+      credit: item.credit ?? '',
+      orientation: item.orientation ?? '',
+    })
+    setFile(null)
+    setPreviewFile(null)
+    if (previewInputRef.current) previewInputRef.current.value = ''
+    window.scrollTo?.({ top: 0, behavior: 'smooth' })
+  }
 
   const resetForm = () => {
-    setForm((f) => ({ ...EMPTY, kind: f.kind, source: f.source }))
+    setEditing(null)
+    setForm((f) => ({ ...EMPTY, kind: f.kind, source: DEFAULT_SOURCE[f.kind] }))
     setFile(null)
     setPreviewFile(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -72,6 +93,11 @@ export default function MediaManager() {
     setError('')
     const uploaded = []
     const stamp = Date.now()
+
+    if (editing) {
+      await saveEdit()
+      return
+    }
 
     try {
       let storagePath = null
@@ -124,6 +150,47 @@ export default function MediaManager() {
     } catch (err) {
       // Filer uten rad er usynlige i admin og blir liggende som søppel.
       if (uploaded.length) await storageRemove(BUCKET, uploaded)
+      setError(err.message)
+    } finally {
+      setBusy('')
+      fetchItems()
+    }
+  }
+
+  const saveEdit = async () => {
+    let newPreview = null
+    try {
+      const patch = {
+        kind: form.kind,
+        caption: form.caption.trim() || null,
+        credit: form.credit.trim() || null,
+        orientation: form.orientation || null,
+      }
+      if (!editing.storage_path) patch.url = form.url.trim()
+
+      if (previewFile) {
+        setBusy('Lager forhåndsbilde…')
+        const preview = await makePreview(previewFile)
+        newPreview = `previews/${Date.now()}.jpg`
+        setBusy('Laster opp…')
+        const { error } = await storageUpload(BUCKET, newPreview, preview.blob, { upsert: false, contentType: 'image/jpeg' })
+        if (error) {
+          newPreview = null
+          throw new Error(`Forhåndsbildet kunne ikke lastes opp: ${error.message}`)
+        }
+        patch.preview_path = newPreview
+        if (!patch.orientation) patch.orientation = orientationFrom(preview.width, preview.height)
+      }
+
+      setBusy('Lagrer…')
+      const { error } = await supabase.from('media_items').update(patch).eq('id', editing.id)
+      if (error) throw new Error(`Kunne ikke lagre: ${error.message}`)
+
+      // Det gamle forhåndsbildet brukes ikke lenger.
+      if (newPreview && editing.preview_path) await storageRemove(BUCKET, [editing.preview_path])
+      resetForm()
+    } catch (err) {
+      if (newPreview) await storageRemove(BUCKET, [newPreview])
       setError(err.message)
     } finally {
       setBusy('')
@@ -195,15 +262,22 @@ export default function MediaManager() {
           </select>
         </div>
 
-        <div className={shared.formRow}>
+        {editing && (
+          <p className={shared.fieldHint}>
+            Redigerer «{editing.caption || kindLabel(editing.kind)}».
+            {editing.storage_path && ' Selve fila kan ikke byttes; slett elementet og last opp på nytt for det.'}
+          </p>
+        )}
+
+        {!editing && <div className={shared.formRow}>
           <label htmlFor="media-source">Kilde</label>
           <select id="media-source" value={form.source} onChange={set('source')}>
             <option value="upload">Last opp fil</option>
             <option value="link">Lenke (Jottacloud, YouTube …)</option>
           </select>
-        </div>
+        </div>}
 
-        {isUpload ? (
+        {editing && isUpload ? null : isUpload ? (
           <div className={shared.formRow}>
             <label htmlFor="media-file">Fil</label>
             <input
@@ -227,7 +301,9 @@ export default function MediaManager() {
               <input id="media-url" type="url" value={form.url} onChange={set('url')} placeholder="https://www.jottacloud.com/s/…" />
             </div>
             <div className={shared.formRow}>
-              <label htmlFor="media-preview">Forhåndsbilde (valgfritt)</label>
+              <label htmlFor="media-preview">
+                {editing?.preview_path ? 'Bytt forhåndsbilde (valgfritt)' : 'Forhåndsbilde (valgfritt)'}
+              </label>
               <input
                 id="media-preview"
                 ref={previewInputRef}
@@ -245,7 +321,7 @@ export default function MediaManager() {
         <div className={shared.formRow}>
           <label htmlFor="media-orientation">Format</label>
           <select id="media-orientation" value={form.orientation} onChange={set('orientation')}>
-            <option value="">{isUpload || previewFile ? 'Finn automatisk' : 'Ikke oppgitt'}</option>
+            <option value="">{(!editing && isUpload) || previewFile ? 'Finn automatisk' : 'Ikke oppgitt'}</option>
             {ORIENTATIONS.map((o) => <option key={o.value} value={o.value}>{o.admin}</option>)}
           </select>
         </div>
@@ -260,8 +336,24 @@ export default function MediaManager() {
           <input id="media-credit" type="text" value={form.credit} onChange={set('credit')} placeholder="Fotograf eller den som filmet" />
         </div>
 
+        {editing && isUpload && (
+          <div className={shared.formRow}>
+            <label htmlFor="media-preview">Bytt forhåndsbilde (valgfritt)</label>
+            <input
+              id="media-preview"
+              ref={previewInputRef}
+              type="file"
+              accept="image/*,video/*"
+              onChange={(e) => setPreviewFile(e.target.files[0] ?? null)}
+            />
+          </div>
+        )}
+
         <div className={shared.formActions}>
-          <button type="submit" disabled={!canSubmit}>{busy || 'Legg til i mediabanken'}</button>
+          <button type="submit" disabled={!canSubmit}>
+            {busy || (editing ? 'Lagre endringer' : 'Legg til i mediabanken')}
+          </button>
+          {editing && <button type="button" onClick={resetForm} disabled={Boolean(busy)}>Avbryt</button>}
         </div>
       </form>
 
@@ -296,6 +388,7 @@ export default function MediaManager() {
               <input type="checkbox" checked={m.is_published} onChange={() => togglePublished(m)} />
               Publisert
             </label>
+            <button type="button" onClick={() => startEdit(m)}>Rediger</button>
             <button type="button" onClick={() => handleDelete(m)}>Slett</button>
           </div>
         ))}

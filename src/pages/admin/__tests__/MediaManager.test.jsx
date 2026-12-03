@@ -88,3 +88,31 @@ test('opplastede filer ryddes bort hvis raden ikke kan lagres', async () => {
   expect(await screen.findByText(/Kunne ikke lagre: permission denied/)).toBeInTheDocument()
   expect(storageRemove).toHaveBeenCalledWith('media', [expect.stringMatching(/^reel\//), expect.stringMatching(/^previews\//)])
 })
+
+test('et publisert element kan redigeres, og nytt forhåndsbilde erstatter det gamle', async () => {
+  const calls = { update: [] }
+  const row = { id: 7, kind: 'photo', url: 'https://www.jottacloud.com/s/a', storage_path: null, preview_path: 'previews/old.jpg', caption: null, credit: 'Espen', orientation: null, is_published: true }
+  supabase.from.mockImplementation(() => ({
+    select: () => ({ order: () => Promise.resolve({ data: [row], error: null }) }),
+    update: (patch) => ({ eq: (_c, id) => { calls.update.push({ patch, id }); return Promise.resolve({ error: null }) } }),
+  }))
+  render(<MediaManager />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Rediger' }))
+  expect(screen.queryByLabelText('Kilde')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Lenke')).toHaveValue('https://www.jottacloud.com/s/a')
+  expect(screen.getByLabelText('Kreditt')).toHaveValue('Espen')
+
+  fireEvent.change(screen.getByLabelText('Bildetekst'), { target: { value: 'Hamar 2026' } })
+  fireEvent.change(screen.getByLabelText(/forhåndsbilde/i), { target: { files: [new File(['i'], 'p.jpg', { type: 'image/jpeg' })] } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lagre endringer' }))
+
+  await waitFor(() => expect(calls.update).toHaveLength(1))
+  expect(calls.update[0].id).toBe(7)
+  expect(calls.update[0].patch).toMatchObject({
+    caption: 'Hamar 2026', credit: 'Espen', url: 'https://www.jottacloud.com/s/a', orientation: 'portrait',
+  })
+  expect(calls.update[0].patch.preview_path).toMatch(/^previews\/\d+\.jpg$/)
+  await waitFor(() => expect(storageRemove).toHaveBeenCalledWith('media', ['previews/old.jpg']))
+  expect(screen.getByRole('button', { name: 'Legg til i mediabanken' })).toBeInTheDocument()
+})
