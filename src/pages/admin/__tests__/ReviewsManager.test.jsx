@@ -13,9 +13,15 @@ const ROWS = [
   { id: 2, quote: 'Som å høre originalen.', author: null, source: 'anmeldelse', venue: null, concert_date: null, is_published: false, is_featured: false, sort_order: 1 },
 ]
 
+// Bakgrunnsredigeringen øverst i fanen leser settings.
+const SETTINGS = {
+  select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: {}, error: null }) }) }),
+  update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+}
+
 function mockTable({ select = { data: ROWS, error: null }, write = { error: null } } = {}) {
   const calls = { insert: [], update: [], delete: [] }
-  supabase.from.mockImplementation(() => ({
+  supabase.from.mockImplementation((table) => table === 'settings' ? SETTINGS : ({
     select: () => ({ order: () => Promise.resolve(select) }),
     insert: (rows) => { calls.insert.push(rows); return Promise.resolve(write) },
     update: (patch) => ({ eq: (_col, id) => { calls.update.push({ patch, id }); return Promise.resolve(write) } }),
@@ -126,4 +132,27 @@ test('rediger fyller skjemaet og lagrer med update', async () => {
   expect(calls.update[0].id).toBe(1)
   expect(calls.update[0].patch).toMatchObject({ author: 'Kari Nordmann', venue: 'Hamar kulturhus' })
   expect(calls.update[0].patch).not.toHaveProperty('id')
+})
+
+test('bakgrunn kan ikke lagres før innstillingene er lest inn', async () => {
+  let resolveSettings
+  const updates = []
+  supabase.from.mockImplementation((table) => table === 'settings'
+    ? {
+        select: () => ({ eq: () => ({ single: () => new Promise((r) => { resolveSettings = r }) }) }),
+        update: (patch) => { updates.push(patch); return { eq: () => Promise.resolve({ error: null }) } },
+      }
+    : { select: () => ({ order: () => Promise.resolve({ data: [], error: null }) }) })
+
+  render(<ReviewsManager />)
+  const button = screen.getByRole('button', { name: 'Lagre bakgrunn' })
+  expect(button).toBeDisabled()
+
+  resolveSettings({ data: { reviews_background_image: 'https://x.test/bg.jpg', reviews_background_credit: 'Espen', reviews_overlay_opacity: 0.5, reviews_card_opacity: 0.8 }, error: null })
+  await waitFor(() => expect(button).toBeEnabled())
+
+  fireEvent.click(button)
+  await waitFor(() => expect(updates).toHaveLength(1))
+  expect(updates[0]).not.toHaveProperty('reviews_background_image')
+  expect(updates[0]).toMatchObject({ reviews_background_credit: 'Espen', reviews_card_opacity: 0.8 })
 })
