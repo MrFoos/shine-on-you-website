@@ -25,6 +25,7 @@ export default function Nav() {
         <ul className={[styles.navLinks, menuOpen ? styles.navLinksOpen : ''].filter(Boolean).join(' ')}>
           <li><NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink></li>
           <li><NavLink to="/tour" onClick={() => setMenuOpen(false)}>Tour</NavLink></li>
+          <li><NavLink to="/reviews" onClick={() => setMenuOpen(false)}>Reviews</NavLink></li>
           <li><NavLink to="/about" onClick={() => setMenuOpen(false)}>About</NavLink></li>
           <li><NavLink to="/gallery" onClick={() => setMenuOpen(false)}>Gallery</NavLink></li>
           <li><NavLink to="/videos" onClick={() => setMenuOpen(false)}>Videos</NavLink></li>
