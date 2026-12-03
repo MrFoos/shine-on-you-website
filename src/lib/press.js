@@ -30,11 +30,6 @@ export const TECH_TEXTS = [
   { key: 'tech_notes', label: 'Informasjon til teknisk sjef', rows: 10 },
 ]
 
-export const DOCUMENT_CATEGORIES = [
-  { value: 'technical', label: 'Teknisk (/tech)' },
-  { value: 'press', label: 'Presse (/press)' },
-]
-
 /**
  * Dokumentene i én kategori. Filtreres i JS av samme grunn som sorteringen i
  * sortPressKitFiles: før migrering 012 finnes ikke kolonnen, og da regnes alt
