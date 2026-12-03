@@ -28,6 +28,7 @@ export default function Nav() {
           <li><NavLink to="/about" onClick={() => setMenuOpen(false)}>About</NavLink></li>
           <li><NavLink to="/gallery" onClick={() => setMenuOpen(false)}>Gallery</NavLink></li>
           <li><NavLink to="/videos" onClick={() => setMenuOpen(false)}>Videos</NavLink></li>
+          <li><NavLink to="/reviews" onClick={() => setMenuOpen(false)}>Reviews</NavLink></li>
         </ul>
       </nav>
     </>
