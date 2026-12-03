@@ -83,6 +83,7 @@ export default function PressPage() {
   // seksjonene; logoene under virker uansett.
   const [texts, setTexts] = useState({})
   const [links, setLinks] = useState([])
+  const [activeLang, setActiveLang] = useState(null)
 
   useEffect(() => {
     supabase
@@ -107,6 +108,14 @@ export default function PressPage() {
       items: PRESS_TEXTS.filter((t) => t.lang === lang && texts[t.key]?.trim()),
     }))
     .filter((g) => g.items.length > 0)
+  const currentGroup = textGroups.find((g) => g.code === activeLang) ?? textGroups[0]
+
+  const sections = [
+    currentGroup && { id: 'press-texts', label: 'Press texts' },
+    links.length > 0 && { id: 'links', label: 'Links' },
+    { id: 'logo', label: 'Logo' },
+    documents.length > 0 && { id: 'documents', label: 'Documents' },
+  ].filter(Boolean)
 
   return (
     <div className="container">
@@ -128,22 +137,49 @@ export default function PressPage() {
             surfaces.
           </p>
 
-          {textGroups.length > 0 && (
-            <div className={styles.texts}>
-              <h2>Press texts</h2>
-              {textGroups.map((group) => (
-                <section key={group.lang} lang={group.code}>
-                  <h3>{group.lang}</h3>
-                  {group.items.map((t) => (
-                    <PressText key={t.key} title={t.title} body={texts[t.key]} />
-                  ))}
-                </section>
+          {sections.length > 1 && (
+            <nav className={styles.jumpNav} aria-label="Sections on this page">
+              {sections.map((sec) => (
+                <a key={sec.id} href={`#${sec.id}`}>{sec.label}</a>
               ))}
+            </nav>
+          )}
+
+          {currentGroup && (
+            <div id="press-texts" className={styles.texts}>
+              <h2>Press texts</h2>
+              {/* Ett språk om gangen, ellers blir siden svært lang. */}
+              <div className={styles.langTabs} role="tablist" aria-label="Language">
+                {textGroups.map((group) => (
+                  <button
+                    key={group.code}
+                    type="button"
+                    role="tab"
+                    id={`lang-tab-${group.code}`}
+                    aria-selected={group.code === currentGroup.code}
+                    aria-controls={`lang-panel-${group.code}`}
+                    className={styles.langTab}
+                    onClick={() => setActiveLang(group.code)}
+                  >
+                    {group.lang}
+                  </button>
+                ))}
+              </div>
+              <section
+                role="tabpanel"
+                id={`lang-panel-${currentGroup.code}`}
+                aria-labelledby={`lang-tab-${currentGroup.code}`}
+                lang={currentGroup.code}
+              >
+                {currentGroup.items.map((t) => (
+                  <PressText key={t.key} title={t.title} body={texts[t.key]} />
+                ))}
+              </section>
             </div>
           )}
 
           {links.length > 0 && (
-            <div className={styles.documents}>
+            <div id="links" className={styles.documents}>
               <h2>Links</h2>
               <ul className={styles.fileList}>
                 {links.map((link) => (
@@ -158,7 +194,7 @@ export default function PressPage() {
             </div>
           )}
 
-          <div className={styles.sectionHead}>
+          <div id="logo" className={styles.sectionHead}>
             <h2>Logo</h2>
             <a className={styles.zipBtn} href={ZIP_FILE} download>
               Download all logos (ZIP)
@@ -197,7 +233,7 @@ export default function PressPage() {
           </div>
 
           {documents.length > 0 && (
-            <div className={styles.documents}>
+            <div id="documents" className={styles.documents}>
               <h2>Documents</h2>
               <ul className={styles.fileList}>
                 {documents.map((doc) => (

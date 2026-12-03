@@ -150,11 +150,12 @@ test('dokumenter fra admin vises i sortert rekkefølge, med filtype', async () =
 test('presseskriv og lenker vises ikke før de er lagt inn', async () => {
   renderPage()
   await waitFor(() => expect(screen.getByText('Using the logo')).toBeInTheDocument())
-  expect(screen.queryByText('Press texts')).not.toBeInTheDocument()
-  expect(screen.queryByText('Links')).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Press texts' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Links' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Sections on this page' })).not.toBeInTheDocument()
 })
 
-test('presseskriv vises per språk med ordtelling, tomme tekster skjules', async () => {
+test('presseskriv vises ett språk om gangen, tomme tekster skjules', async () => {
   mockTables({
     texts: [
       { key: 'short_en', body: 'Shine On You is a tribute band.' },
@@ -165,13 +166,30 @@ test('presseskriv vises per språk med ordtelling, tomme tekster skjules', async
   })
   renderPage()
 
-  expect(await screen.findByText('Press texts')).toBeInTheDocument()
-  expect(screen.getByText('English')).toBeInTheDocument()
-  expect(screen.getByText('Norsk')).toBeInTheDocument()
-  expect(screen.getByText('Svenska').closest('section')).toHaveAttribute('lang', 'sv')
+  expect(await screen.findByRole('heading', { name: 'Press texts' })).toBeInTheDocument()
+  const tabs = screen.getAllByRole('tab')
+  expect(tabs.map((t) => t.textContent)).toEqual(['English', 'Norsk', 'Svenska'])
+  expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+
   expect(screen.getByText('Shine On You is a tribute band.')).toBeInTheDocument()
+  expect(screen.queryByText('Shine On You er et tributeband.')).not.toBeInTheDocument()
   expect(screen.queryByText('Long')).not.toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: 'Copy text' })).toHaveLength(3)
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Svenska' }))
+  expect(screen.getByRole('tabpanel')).toHaveAttribute('lang', 'sv')
+  expect(screen.getByText('Shine On You är ett tributeband.')).toBeInTheDocument()
+  expect(screen.queryByText('Shine On You is a tribute band.')).not.toBeInTheDocument()
+})
+
+test('snarveiene øverst peker bare på seksjoner som finnes', async () => {
+  mockTables({ texts: [{ key: 'short_en', body: 'Tekst.' }] })
+  renderPage()
+
+  const nav = await screen.findByRole('navigation', { name: 'Sections on this page' })
+  await waitFor(() => expect(nav.querySelectorAll('a')).toHaveLength(2))
+  expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['#press-texts', '#logo'])
+  expect(document.getElementById('press-texts')).not.toBeNull()
+  expect(document.getElementById('logo')).not.toBeNull()
 })
 
 test('kopier-knappen legger teksten på utklippstavla', async () => {
