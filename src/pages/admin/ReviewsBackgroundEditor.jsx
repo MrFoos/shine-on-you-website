@@ -68,9 +68,13 @@ export default function ReviewsBackgroundEditor() {
     } else {
       const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
       const next = { ...form, reviews_background_image: publicUrl }
-      setForm(next)
       // Lagres med en gang, ellers blir fila liggende ubrukt hvis man glemmer å trykke Lagre.
-      await save(next)
+      // Feiler lagringen, ryddes fila bort igjen så den ikke blir liggende som søppel.
+      if (await save(next)) {
+        setForm(next)
+      } else {
+        await storageRemove(BUCKET, [path])
+      }
     }
     setUploading(false)
     if (fileInputRef.current) fileInputRef.current.value = ''
