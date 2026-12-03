@@ -11,3 +11,23 @@ export function todayLocalISO(now = new Date()) {
   const day = String(now.getDate()).padStart(2, '0')
   return `${now.getFullYear()}-${month}-${day}`
 }
+
+// Fast liste i stedet for toLocaleString: nettleserens språk skal ikke styre
+// hva som vises (nb-NO ga «MAI» og «OKT»), og nyere ICU skriver «Sept» for en-GB.
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * Splits a plain YYYY-MM-DD date into the parts shown on event cards:
+ * { day: '05', month: 'OCT', year: 2026 }. Reads the string directly, so the
+ * visitor's timezone cannot shift the date. A missing or malformed date gives
+ * empty parts instead of throwing, so one bad row cannot break the page.
+ */
+export function eventDateParts(iso) {
+  const [year, m, d] = String(iso ?? '').split('-').map(Number)
+  if (!year || !(m >= 1 && m <= 12) || !d) return { day: '', month: '', year: '' }
+  return {
+    day: String(d).padStart(2, '0'),
+    month: MONTHS[m - 1].toUpperCase(),
+    year,
+  }
+}
