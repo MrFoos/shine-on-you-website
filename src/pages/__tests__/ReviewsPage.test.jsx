@@ -9,7 +9,7 @@ vi.mock('../../lib/supabase', () => ({
 
 import { supabase } from '../../lib/supabase'
 import ReviewsPage from '../ReviewsPage'
-import { formatConcertMonth, formatWhereWhen } from '../../lib/reviews'
+import { concertDateParts } from '../../lib/reviews'
 
 const ROWS = [
   { id: 1, quote: 'This was as close to the original as it is possible to get.', quote_original: 'Dette var så nær originalen som det er mulig å komme', language: 'no', author: 'Sverre', venue: 'Hamar', concert_date: '2025-10-25', is_featured: true, sort_order: 0 },
@@ -42,31 +42,44 @@ function renderPage() {
 
 beforeEach(() => vi.clearAllMocks())
 
-test('henter bare publiserte sitater i admin-rekkefølge, uten kildelenke', async () => {
+const q = (text) => `“${text}”`
+
+test('henter bare publiserte sitater i admin-rekkefølge, uten original og kildelenke', async () => {
   mockReviews({ data: ROWS, error: null })
   renderPage()
-  await screen.findByText(ROWS[0].quote)
+  await screen.findByText(q(ROWS[0].quote))
   expect(query.eq).toContainEqual(['is_published', true])
   expect(query.order).toEqual(['sort_order'])
   expect(query.cols).not.toContain('source_url')
+  expect(query.cols).not.toContain('quote_original')
 })
 
-test('viser oversettelse med original, sted og måned', async () => {
+test('viser sitat, sted, navn og datoblokk, uten oversettelsesmerknad', async () => {
   mockReviews({ data: ROWS, error: null })
   renderPage()
-  expect(await screen.findByText(ROWS[0].quote)).toBeInTheDocument()
-  expect(screen.getByText('Translated from Norwegian')).toBeInTheDocument()
-  expect(screen.getByText('Translated from Swedish')).toBeInTheDocument()
-  expect(screen.getByText(ROWS[0].quote_original)).toBeInTheDocument()
-  expect(screen.getByText('Hamar, Oct 2025')).toBeInTheDocument()
+  expect(await screen.findByText(q(ROWS[0].quote))).toBeInTheDocument()
+  expect(screen.getByText('Sverre')).toBeInTheDocument()
+  expect(screen.getByText('Hamar')).toBeInTheDocument()
+  expect(screen.getByText('25')).toBeInTheDocument()
+  expect(screen.getByText('OCT')).toBeInTheDocument()
+  expect(screen.queryByText(/Translated from/)).not.toBeInTheDocument()
+  expect(screen.queryByText(ROWS[0].quote_original)).not.toBeInTheDocument()
 })
 
-test('sitat uten navn og original får ingen oversettelsesmerknad', async () => {
+test('rekkefølgen følger admin, og utvalgte er ikke flyttet først', async () => {
+  mockReviews({ data: [ROWS[1], ROWS[0]], error: null })
+  renderPage()
+  await screen.findByText(q(ROWS[0].quote))
+  const items = [...screen.getByRole('main').querySelectorAll('li')].map((li) => li.textContent)
+  expect(items[0]).toContain('Fredrik')
+  expect(items[1]).toContain('Sverre')
+})
+
+test('sitat uten navn og dato får fallback-navn', async () => {
   mockReviews({ data: [ROWS[2]], error: null })
   renderPage()
-  expect(await screen.findByText('Amazing show!')).toBeInTheDocument()
+  expect(await screen.findByText(q('Amazing show!'))).toBeInTheDocument()
   expect(screen.getByText('Audience member')).toBeInTheDocument()
-  expect(screen.queryByText(/Translated from/)).not.toBeInTheDocument()
 })
 
 test('tom liste og feil gir tom-melding i stedet for å krasje', async () => {
@@ -75,9 +88,8 @@ test('tom liste og feil gir tom-melding i stedet for å krasje', async () => {
   expect(await screen.findByText('No reviews have been added yet.')).toBeInTheDocument()
 })
 
-test('formatering av sted og dato', () => {
-  expect(formatConcertMonth('2025-10-01')).toBe('Oct 2025')
-  expect(formatConcertMonth(null)).toBeNull()
-  expect(formatWhereWhen({ venue: 'Vara', concert_date: null })).toBe('Vara')
-  expect(formatWhereWhen({ venue: null, concert_date: null })).toBe('')
+test('datodeler', () => {
+  expect(concertDateParts('2025-10-01')).toEqual({ day: '01', month: 'OCT', year: '2025' })
+  expect(concertDateParts(null)).toBeNull()
+  expect(concertDateParts('2025-10')).toBeNull()
 })

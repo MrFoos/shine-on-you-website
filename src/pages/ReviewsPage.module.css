@@ -1,128 +1,124 @@
+/* Radene speiler Tour-lista (components/Events.module.css): datoblokk til
+   venstre, tynn skillelinje, grå by og hvitt navn. */
+
 .reviewsPage {
   color: #fff;
   padding: 20px;
-  max-width: 1000px;
-  margin: 0 auto;
 }
 
-.reviewsPage h1 {
-  margin-bottom: 40px;
+.list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
 }
 
-.featuredList {
+.review {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  padding: 28px 0;
+  border-bottom: 1px solid #2e2e2e;
+}
+
+.dateBlock {
   display: flex;
   flex-direction: column;
-  gap: 48px;
-  margin-bottom: 64px;
+  align-items: center;
+  min-width: 64px;
+  line-height: 1.1;
 }
 
-.featured,
-.card {
+.day {
+  font-size: 52px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -2px;
+}
+
+.month {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ff2200;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.year {
+  font-size: 13px;
+  color: #fff;
+  letter-spacing: 0.08em;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-}
-
-.featured {
-  position: relative;
-  padding-left: 28px;
-  border-left: 3px solid #e63946;
+  padding-top: 6px;
 }
 
 .quote {
   margin: 0;
 }
 
+/* Lange linjer er tunge å lese; Tour-radene er fullbredde, sitatene ikke. */
 .quote p {
   margin: 0;
+  max-width: 62ch;
+  font-size: 18px;
+  line-height: 1.55;
+  color: #ddd;
   white-space: pre-line;
-  line-height: 1.5;
 }
 
 .featured .quote p {
-  font-size: clamp(20px, 3.2vw, 26px);
-  font-style: italic;
-}
-
-.featured .quote p::before,
-.card .quote p::before {
-  content: '“';
-}
-
-.featured .quote p::after,
-.card .quote p::after {
-  content: '”';
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-@media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.card {
-  background: #161616;
-  border: 1px solid #2a2a2a;
-  border-radius: 6px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-}
-
-.card .quote p {
-  font-size: 16px;
-  font-style: italic;
-  color: #ddd;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #fff;
 }
 
 .caption {
-  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 14px;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 16px;
 }
 
-.author {
-  color: #fff;
-  font-weight: 600;
-}
-
-.author::before {
-  content: '— ';
-}
-
-.whereWhen {
-  color: #999;
-}
-
-.original {
-  margin-top: 10px;
-  font-size: 13px;
+.venue {
   color: #888;
 }
 
-.original summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
-.original summary:hover,
-.original summary:focus-visible {
-  color: #ccc;
-}
-
-.original p {
-  margin: 8px 0 0;
-  white-space: pre-line;
-  font-style: italic;
-  color: #aaa;
+.author {
+  font-weight: 700;
+  color: #fff;
 }
 
 .empty {
   color: #888;
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .review {
+    gap: 16px;
+  }
+
+  .day {
+    font-size: 36px;
+  }
+
+  .quote p {
+    font-size: 16px;
+  }
+
+  .featured .quote p {
+    font-size: 19px;
+  }
+
+  .caption {
+    flex-direction: column;
+    gap: 4px;
+  }
 }

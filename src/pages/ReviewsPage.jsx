@@ -3,33 +3,38 @@ import Nav from '../components/Nav'
 import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
-import { formatWhereWhen, languageName, splitFeatured } from '../lib/reviews'
+import { concertDateParts } from '../lib/reviews'
 import styles from './ReviewsPage.module.css'
 
 // RLS gir anon bare publiserte rader, men filteret står likevel her så siden
-// ikke viser utkast hvis policyen en gang endres.
-const COLUMNS = 'id, quote, quote_original, language, author, venue, concert_date, is_featured, sort_order'
+// ikke viser utkast hvis policyen en gang endres. Originaltekst og kildelenke
+// hentes ikke: siden viser bare den engelske teksten.
+const COLUMNS = 'id, quote, author, venue, concert_date, is_featured, sort_order'
 
-function Review({ review, large = false }) {
-  const lang = languageName(review.language)
-  const whereWhen = formatWhereWhen(review)
+function Review({ review }) {
+  const date = concertDateParts(review.concert_date)
 
   return (
-    <figure className={large ? styles.featured : styles.card}>
-      <blockquote className={styles.quote}>
-        <p>{review.quote}</p>
-      </blockquote>
-      <figcaption className={styles.caption}>
-        <span className={styles.author}>{review.author || 'Audience member'}</span>
-        {whereWhen && <span className={styles.whereWhen}>{whereWhen}</span>}
-      </figcaption>
-      {lang && review.quote_original && (
-        <details className={styles.original}>
-          <summary>Translated from {lang}</summary>
-          <p lang={review.language}>{review.quote_original}</p>
-        </details>
-      )}
-    </figure>
+    <li className={`${styles.review}${review.is_featured ? ` ${styles.featured}` : ''}`}>
+      <div className={styles.dateBlock} aria-hidden={!date}>
+        {date && (
+          <>
+            <span className={styles.day}>{date.day}</span>
+            <span className={styles.month}>{date.month}</span>
+            <span className={styles.year}>{date.year}</span>
+          </>
+        )}
+      </div>
+      <figure className={styles.body}>
+        <blockquote className={styles.quote}>
+          <p>“{review.quote}”</p>
+        </blockquote>
+        <figcaption className={styles.caption}>
+          {review.venue && <span className={styles.venue}>{review.venue}</span>}
+          <span className={styles.author}>{review.author || 'Audience member'}</span>
+        </figcaption>
+      </figure>
+    </li>
   )
 }
 
@@ -49,8 +54,6 @@ export default function ReviewsPage() {
       })
   }, [])
 
-  const { featured, rest } = splitFeatured(reviews)
-
   return (
     <div className="container">
       <SEO
@@ -68,18 +71,9 @@ export default function ReviewsPage() {
           ) : reviews.length === 0 ? (
             <p className={styles.empty}>No reviews have been added yet.</p>
           ) : (
-            <>
-              {featured.length > 0 && (
-                <div className={styles.featuredList}>
-                  {featured.map((r) => <Review key={r.id} review={r} large />)}
-                </div>
-              )}
-              {rest.length > 0 && (
-                <div className={styles.grid}>
-                  {rest.map((r) => <Review key={r.id} review={r} />)}
-                </div>
-              )}
-            </>
+            <ul className={styles.list}>
+              {reviews.map((r) => <Review key={r.id} review={r} />)}
+            </ul>
           )}
         </section>
       </main>
