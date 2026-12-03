@@ -150,8 +150,8 @@ export default function ReviewsManager() {
       <p className={shared.fieldHint}>
         Sitatene vises på shineonyou.no/reviews i rekkefølgen under. Dra for å sortere.
         Bare publiserte sitater vises. «Utvalgt» brukes til de 4–6 beste, som vises
-        øverst og senere på /press. Skriv navn som «Fornavn, sted» hvis personen ikke
-        har sagt ja til fullt navn.
+        øverst og senere på /press. Skriv navn som «Kari N.» hvis personen ikke har
+        sagt ja til fullt navn. Spillested og dato gjelder konserten sitatet handler om.
       </p>
 
       {error && <p className={shared.error}>{error}</p>}
@@ -164,7 +164,7 @@ export default function ReviewsManager() {
         <div className={styles.grid}>
           <div className={shared.formRow}>
             <label htmlFor="review-author">Navn</label>
-            <input id="review-author" type="text" value={form.author} onChange={set('author')} placeholder="Kari, Hamar" />
+            <input id="review-author" type="text" value={form.author} onChange={set('author')} placeholder="Kari N." />
           </div>
           <div className={shared.formRow}>
             <label htmlFor="review-source">Kilde</label>
@@ -182,7 +182,7 @@ export default function ReviewsManager() {
           </div>
           <div className={shared.formRow}>
             <label htmlFor="review-venue">Spillested / by</label>
-            <input id="review-venue" type="text" value={form.venue} onChange={set('venue')} />
+            <input id="review-venue" type="text" value={form.venue} onChange={set('venue')} placeholder="Hamar kulturhus" />
           </div>
           <div className={shared.formRow}>
             <label htmlFor="review-date">Konsertdato</label>

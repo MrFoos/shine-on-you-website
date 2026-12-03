@@ -9,7 +9,7 @@ vi.mock('../../../lib/supabase', () => ({
 import { supabase } from '../../../lib/supabase'
 
 const ROWS = [
-  { id: 1, quote: 'Gåsehud fra første tone!', author: 'Kari, Hamar', source: 'facebook', venue: 'Hamar kulturhus', concert_date: '2026-10-10', is_published: true, is_featured: true, sort_order: 0 },
+  { id: 1, quote: 'Gåsehud fra første tone!', author: 'Kari N.', source: 'facebook', venue: 'Hamar kulturhus', concert_date: '2026-10-10', is_published: true, is_featured: true, sort_order: 0 },
   { id: 2, quote: 'Som å høre originalen.', author: null, source: 'anmeldelse', venue: null, concert_date: null, is_published: false, is_featured: false, sort_order: 1 },
 ]
 
@@ -81,13 +81,13 @@ test('rediger fyller skjemaet og lagrer med update', async () => {
   await screen.findByText('Gåsehud fra første tone!')
 
   fireEvent.click(screen.getAllByRole('button', { name: 'Rediger' })[0])
-  expect(screen.getByLabelText('Navn')).toHaveValue('Kari, Hamar')
+  expect(screen.getByLabelText('Navn')).toHaveValue('Kari N.')
 
-  fireEvent.change(screen.getByLabelText('Navn'), { target: { value: 'Kari N., Hamar' } })
+  fireEvent.change(screen.getByLabelText('Navn'), { target: { value: 'Kari Nordmann' } })
   fireEvent.click(screen.getByRole('button', { name: 'Lagre endringer' }))
 
   await waitFor(() => expect(calls.update).toHaveLength(1))
   expect(calls.update[0].id).toBe(1)
-  expect(calls.update[0].patch).toMatchObject({ author: 'Kari N., Hamar', venue: 'Hamar kulturhus' })
+  expect(calls.update[0].patch).toMatchObject({ author: 'Kari Nordmann', venue: 'Hamar kulturhus' })
   expect(calls.update[0].patch).not.toHaveProperty('id')
 })
