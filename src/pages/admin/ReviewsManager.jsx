@@ -10,8 +10,19 @@ export const SOURCES = [
   { value: 'annet', label: 'Annet' },
 ]
 
+// Originalspråket. Tom verdi betyr at sitatet er skrevet på engelsk og ikke er
+// oversatt, slik at `quote_original` og `language` begge lagres som null.
+export const LANGUAGES = [
+  { value: '', label: 'Engelsk (ikke oversatt)' },
+  { value: 'sv', label: 'Svensk' },
+  { value: 'no', label: 'Norsk' },
+  { value: 'da', label: 'Dansk' },
+]
+
 const EMPTY = {
   quote: '',
+  quote_original: '',
+  language: '',
   author: '',
   source: 'facebook',
   source_name: '',
@@ -27,6 +38,8 @@ function toRow(form) {
   const blankToNull = (v) => (typeof v === 'string' && v.trim() === '' ? null : v)
   return {
     quote: form.quote.trim(),
+    quote_original: form.language ? blankToNull(form.quote_original?.trim() ?? '') : null,
+    language: form.language || null,
     author: blankToNull(form.author?.trim() ?? ''),
     source: form.source,
     source_name: blankToNull(form.source_name?.trim() ?? ''),
@@ -158,8 +171,22 @@ export default function ReviewsManager() {
 
       <form className={shared.form} onSubmit={handleSubmit}>
         <div className={shared.formRow}>
-          <label htmlFor="review-quote">Sitat</label>
+          <label htmlFor="review-language">Originalspråk</label>
+          <select id="review-language" value={form.language} onChange={set('language')}>
+            {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+          </select>
+        </div>
+        {form.language && (
+          <div className={shared.formRow}>
+            <label htmlFor="review-quote-original">Originaltekst</label>
+            <textarea id="review-quote-original" rows={4} value={form.quote_original} onChange={set('quote_original')} />
+            <span className={shared.fieldHint}>Slik personen skrev det. Brukes i kampanjepakken til svenske og norske spillesteder.</span>
+          </div>
+        )}
+        <div className={shared.formRow}>
+          <label htmlFor="review-quote">{form.language ? 'Engelsk oversettelse' : 'Sitat'}</label>
           <textarea id="review-quote" rows={4} value={form.quote} onChange={set('quote')} required />
+          <span className={shared.fieldHint}>Vises på shineonyou.no.</span>
         </div>
         <div className={styles.grid}>
           <div className={shared.formRow}>
@@ -217,6 +244,11 @@ export default function ReviewsManager() {
             onDragEnd={() => { setDragOverIndex(null); dragIndexRef.current = null }}
           >
             <blockquote className={styles.quote}>{r.quote}</blockquote>
+            {r.quote_original && (
+              <p className={styles.original}>
+                <span className={styles.lang}>{r.language?.toUpperCase()}</span> {r.quote_original}
+              </p>
+            )}
             <p className={styles.meta}>
               {[r.author || 'Anonym', r.venue, r.concert_date, SOURCES.find((s) => s.value === r.source)?.label]
                 .filter(Boolean)
