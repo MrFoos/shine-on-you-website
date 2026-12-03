@@ -5,6 +5,7 @@ import AboutEditor from './AboutEditor'
 import VideoManager from './VideoManager'
 import GalleryManager from './GalleryManager'
 import PressKitManager from './PressKitManager'
+import ReviewsManager from './ReviewsManager'
 import SiteSettingsEditor from './SiteSettingsEditor'
 import ForsidaEditor from './ForsidaEditor'
 import BandMembersManager from './BandMembersManager'
@@ -18,6 +19,7 @@ const TABS = [
   { id: 'members', label: 'Bandmedlemmer' },
   { id: 'videos', label: 'Videoer' },
   { id: 'gallery', label: 'Galleri' },
+  { id: 'reviews', label: 'Sitater' },
   { id: 'presskit', label: 'Press Kit' },
   { id: 'settings', label: 'Innstillinger' },
   { id: 'auditlog', label: 'Endringslogg' },
@@ -80,6 +82,7 @@ export default function AdminDashboard() {
         {activeTab === 'members' && <BandMembersManager />}
         {activeTab === 'videos' && <VideoManager />}
         {activeTab === 'gallery' && <GalleryManager />}
+        {activeTab === 'reviews' && <ReviewsManager />}
         {activeTab === 'presskit' && <PressKitManager />}
         {activeTab === 'settings' && <SiteSettingsEditor />}
         {activeTab === 'auditlog' && <AuditLog />}
