@@ -36,8 +36,8 @@ html = html.replace('<head>', `<head>\n    ${ROBOTS}`)
 // Forsidens fallback-innhold hører ikke hjemme på press-siden.
 html = html.replace(/<div id="static-fallback"[\s\S]*?<\/div>\s*(?=<\/div>)/, '')
 
-// /tech er uoppført på samme måte som /press, med rider og stageplot.
-for (const page of ['press', 'tech']) {
+// /tech og /media er uoppført på samme måte som /press.
+for (const page of ['press', 'tech', 'media']) {
   mkdirSync(resolve(dist, page), { recursive: true })
   writeFileSync(resolve(dist, page, 'index.html'), html, 'utf8')
   console.log(`[generate-press-html] dist/${page}/index.html skrevet.`)

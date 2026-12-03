@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
+import { Link } from 'react-router-dom'
 import Nav from '../components/Nav'
 import Footer from '../components/Footer'
 import SEO from '../components/SEO'
@@ -135,7 +136,7 @@ export default function PressPage() {
           <p className={styles.intro}>
             Press texts, logos and promotional material, free to use in coverage, posters and
             programmes. Small is sized for web and screen, large for print and big
-            surfaces.
+            surfaces. Photos, video and reels are in the <Link to="/media">media bank</Link>.
           </p>
 
           {sections.length > 1 && (

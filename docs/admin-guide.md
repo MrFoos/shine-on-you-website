@@ -12,10 +12,18 @@
 
 **Galleri** — Last opp ett eller flere bilder. Dra for å sortere.
 
-**Press Kit** — Last opp dokumenter til shineonyou.no/press: teknisk rider,
-stageplot, pressebilder. Gi hver fil en etikett — det er den besøkende ser.
-Dra for å sortere. Seksjonen vises ikke på siden før det ligger minst én fil
-her. Logoene styres ikke herfra; de ligger i koden, se BRANDING.md.
+**Sitater** — Publikumssitater til shineonyou.no/reviews, med bakgrunnsbilde. Dra for å sortere.
+
+**Press Kit** — Presseskriv (engelsk, norsk, svensk) og lenker til shineonyou.no/press,
+teksten øverst på shineonyou.no/tech, og dokumenter. Velg for hvert dokument om det
+skal vises på /tech (teknisk rider, stageplot, inputliste) eller /press. Dra for å
+sortere. Logoene styres ikke herfra; de ligger i koden, se BRANDING.md.
+
+**Mediabank** — Bilder, video og reels til shineonyou.no/media. Last opp filer på
+inntil 50 MB (typisk reels), eller lim inn en lenke til Jottacloud, YouTube o.l. for
+større filer. Til lenker kan du laste opp et forhåndsbilde. Fjern haken «Publisert»
+for å skjule noe uten å slette det. Legg bare inn materiale fotografen eller den
+som filmet har godkjent for promobruk.
 
 **Innstillinger** — Endre overskrifter, fotokreditt og lenker til sosiale medier.
 
