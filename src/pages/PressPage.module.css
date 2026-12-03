@@ -310,3 +310,17 @@
 #quotes {
   scroll-margin-top: 96px;
 }
+
+/* Kort forklaring under en sentrert seksjonsoverskrift. */
+.sectionNote {
+  margin: -8px auto 24px;
+  max-width: 600px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #999;
+}
+
+.sectionNote a {
+  color: #fff;
+}
