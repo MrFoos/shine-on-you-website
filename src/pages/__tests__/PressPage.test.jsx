@@ -61,8 +61,9 @@ function pngSize(path) {
 
 const linkedFiles = LOGOS.flatMap((logo) => logo.files.map((f) => f.file))
 
-test('alle nedlastingslenker peker på filer som finnes i public/', () => {
+test('alle nedlastingslenker peker på filer som finnes i public/', async () => {
   renderPage()
+  await screen.findByRole('heading', { name: 'Logo' })
 
   const hrefs = screen
     .getAllByRole('link')
@@ -76,8 +77,9 @@ test('alle nedlastingslenker peker på filer som finnes i public/', () => {
   }
 })
 
-test('previewbildene finnes', () => {
+test('previewbildene finnes', async () => {
   const { container } = renderPage()
+  await screen.findByRole('heading', { name: 'Logo' })
 
   const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
   expect(sources).toEqual(expect.arrayContaining(LOGOS.map((logo) => logo.preview)))
@@ -294,4 +296,26 @@ test('sitater med originaltekst viser og kopierer originalen med riktige anførs
   await waitFor(() => expect(writeText).toHaveBeenCalledWith('”Bästa konserten på länge.” – Jan, Göteborg'))
   fireEvent.click(no)
   await waitFor(() => expect(writeText).toHaveBeenCalledWith('«Gåsehud.» – Hamar'))
+})
+
+test('spinneren vises til alt er hentet, så seksjonene ikke dukker opp etter logoene', async () => {
+  let release
+  const pending = new Promise((resolve) => { release = resolve })
+  supabase.from.mockImplementation((table) => ({
+    select: () => {
+      const p = table === 'press_texts' ? pending.then(() => ({ data: [{ key: 'short_en', body: 'Tekst.' }], error: null })) : result([])
+      p.order = () => p
+      p.eq = () => p
+      return p
+    },
+  }))
+  renderPage()
+
+  expect(screen.getByRole('status', { name: 'Loading press material' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Logo' })).not.toBeInTheDocument()
+
+  release()
+  expect(await screen.findByRole('heading', { name: 'Press texts' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Logo' })).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })

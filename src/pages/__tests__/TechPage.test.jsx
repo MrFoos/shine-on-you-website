@@ -64,3 +64,16 @@ test('tom side viser kontaktadresse i stedet for ingenting', async () => {
   await waitFor(() => expect(screen.getByText(/Technical documents are on their way/)).toBeInTheDocument())
   expect(screen.getByRole('link', { name: 'press page' })).toHaveAttribute('href', '/press')
 })
+
+test('spinner mens siden laster', () => {
+  supabase.from.mockImplementation(() => ({
+    select: () => {
+      const p = new Promise(() => {})
+      p.eq = () => p
+      return p
+    },
+  }))
+  renderPage()
+  expect(screen.getByRole('status', { name: 'Loading technical info' })).toBeInTheDocument()
+  expect(screen.queryByText(/on their way/)).not.toBeInTheDocument()
+})
