@@ -3,7 +3,7 @@ import Nav from '../components/Nav'
 import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
-import { concertDateParts } from '../lib/reviews'
+import { distributeColumns, formatKicker } from '../lib/reviews'
 import styles from './ReviewsPage.module.css'
 
 // RLS gir anon bare publiserte rader, men filteret står likevel her så siden
@@ -11,48 +11,67 @@ import styles from './ReviewsPage.module.css'
 // hentes ikke: siden viser bare den engelske teksten.
 const COLUMNS = 'id, quote, author, venue, concert_date, is_featured, sort_order'
 
-function Review({ review }) {
-  const date = concertDateParts(review.concert_date)
+// Samme brytepunkter som CSS-en under; kolonnene fordeles i JS så rekkefølgen
+// fra admin leses rad for rad.
+const BREAKPOINTS = [
+  { query: '(min-width: 1100px)', columns: 3 },
+  { query: '(min-width: 700px)', columns: 2 },
+]
 
+function columnsForViewport() {
+  if (typeof window === 'undefined' || !window.matchMedia) return 1
+  return BREAKPOINTS.find((b) => window.matchMedia(b.query).matches)?.columns ?? 1
+}
+
+function useColumnCount() {
+  const [count, setCount] = useState(columnsForViewport)
+  useEffect(() => {
+    if (!window.matchMedia) return
+    const update = () => setCount(columnsForViewport())
+    const lists = BREAKPOINTS.map((b) => window.matchMedia(b.query))
+    lists.forEach((l) => l.addEventListener?.('change', update))
+    return () => lists.forEach((l) => l.removeEventListener?.('change', update))
+  }, [])
+  return count
+}
+
+function ReviewCard({ review }) {
+  const kicker = formatKicker(review)
   return (
-    <li className={`${styles.review}${review.is_featured ? ` ${styles.featured}` : ''}`}>
-      <div className={styles.dateBlock} aria-hidden={!date}>
-        {date && (
-          <>
-            <span className={styles.day}>{date.day}</span>
-            <span className={styles.month}>{date.month}</span>
-            <span className={styles.year}>{date.year}</span>
-          </>
-        )}
-      </div>
-      <figure className={styles.body}>
-        <blockquote className={styles.quote}>
-          <p>“{review.quote}”</p>
-        </blockquote>
-        <figcaption className={styles.caption}>
-          {review.venue && <span className={styles.venue}>{review.venue}</span>}
-          <span className={styles.author}>{review.author || 'Audience member'}</span>
-        </figcaption>
-      </figure>
-    </li>
+    <figure className={`${styles.card}${review.is_featured ? ` ${styles.featured}` : ''}`}>
+      {kicker && <p className={styles.kicker}>{kicker}</p>}
+      <blockquote className={styles.quote}>
+        <p>“{review.quote}”</p>
+      </blockquote>
+      <figcaption className={styles.author}>{review.author || 'Audience member'}</figcaption>
+    </figure>
   )
 }
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState([])
+  const [background, setBackground] = useState(null)
   const [loading, setLoading] = useState(true)
+  const columnCount = useColumnCount()
 
   useEffect(() => {
-    supabase
-      .from('reviews')
-      .select(COLUMNS)
-      .eq('is_published', true)
-      .order('sort_order')
-      .then(({ data }) => {
-        setReviews(data ?? [])
-        setLoading(false)
-      })
+    Promise.all([
+      supabase.from('reviews').select(COLUMNS).eq('is_published', true).order('sort_order'),
+      supabase
+        .from('settings')
+        .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity')
+        .eq('id', 1)
+        .single(),
+    ]).then(([{ data: rows }, { data: settings }]) => {
+      setReviews(rows ?? [])
+      setBackground(settings ?? null)
+      setLoading(false)
+    })
   }, [])
+
+  const bgImage = background?.reviews_background_image || null
+  const overlay = background?.reviews_overlay_opacity ?? 0.55
+  const credit = background?.reviews_background_credit || ''
 
   return (
     <div className="container">
@@ -62,19 +81,33 @@ export default function ReviewsPage() {
         canonicalPath="/reviews"
       />
       <Nav />
-      <main id="main-content">
-        <section className={styles.reviewsPage}>
-          <h1>What the audience says</h1>
+      <main id="main-content" className={styles.stage}>
+        {/* Bildet ligger i et sticky lag som følger med mens man scroller gjennom
+            kortene, i stedet for å strekkes over hele den lange seksjonen. */}
+        <div className={styles.backdrop} aria-hidden="true">
+          {bgImage && <div className={styles.image} style={{ backgroundImage: `url(${bgImage})` }} />}
+          <div className={styles.overlay} style={{ background: `rgba(0, 0, 0, ${overlay})` }} />
+        </div>
+
+        <section className={styles.content}>
+          <p className={styles.eyebrow}>Reviews</p>
+          <h1 className={styles.heading}>What the audience says</h1>
 
           {loading ? (
             <div role="status" aria-label="Loading reviews"><div className="events-spinner" /></div>
           ) : reviews.length === 0 ? (
             <p className={styles.empty}>No reviews have been added yet.</p>
           ) : (
-            <ul className={styles.list}>
-              {reviews.map((r) => <Review key={r.id} review={r} />)}
-            </ul>
+            <div className={styles.grid} style={{ '--columns': columnCount }}>
+              {distributeColumns(reviews, columnCount).map((column, i) => (
+                <div key={i} className={styles.column}>
+                  {column.map((r) => <ReviewCard key={r.id} review={r} />)}
+                </div>
+              ))}
+            </div>
           )}
+
+          {bgImage && credit && <p className={styles.credit}>Photo: {credit}</p>}
         </section>
       </main>
       <Footer />

@@ -1,124 +1,151 @@
-/* Radene speiler Tour-lista (components/Events.module.css): datoblokk til
-   venstre, tynn skillelinje, grå by og hvitt navn. */
+/* Glasskortene speiler «Next show»-kortet på forsiden
+   (components/NextShowCard.module.css), og bakgrunnen speiler heroen. */
 
-.reviewsPage {
+.stage {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  background-color: #0b0b0c;
+  min-height: 100vh;
+}
+
+/* Sticky lag på skjermhøyde; den negative marginen gjør at innholdet
+   legger seg oppå i stedet for under. */
+.backdrop {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+/* Myk overgang mot den svarte bakgrunnen nederst, som på forsiden. */
+.backdrop::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 35%;
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0), rgba(11, 11, 12, 0.85));
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 72px 60px 96px;
   color: #fff;
-  padding: 20px;
 }
 
-.list {
-  list-style: none;
-  margin: 20px 0 0;
-  padding: 0;
+.eyebrow {
+  color: #cc0000;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  text-align: center;
 }
 
-.review {
-  display: flex;
-  gap: 40px;
-  align-items: flex-start;
-  padding: 28px 0;
-  border-bottom: 1px solid #2e2e2e;
+.heading {
+  margin: 0 0 48px;
 }
 
-.dateBlock {
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.column {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  min-width: 64px;
-  line-height: 1.1;
+  gap: 24px;
 }
 
-.day {
-  font-size: 52px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: -2px;
-}
-
-.month {
-  font-size: 14px;
-  font-weight: 700;
-  color: #ff2200;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
-.year {
-  font-size: 13px;
-  color: #fff;
-  letter-spacing: 0.08em;
-}
-
-.body {
-  flex: 1;
-  min-width: 0;
+.card {
   margin: 0;
-  padding-top: 6px;
+  border: 1px solid #444;
+  padding: 32px;
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.kicker {
+  color: #cc0000;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 11px;
+  font-weight: 600;
+  margin: 0 0 20px;
 }
 
 .quote {
   margin: 0;
 }
 
-/* Lange linjer er tunge å lese; Tour-radene er fullbredde, sitatene ikke. */
 .quote p {
   margin: 0;
-  max-width: 62ch;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.55;
   color: #ddd;
   white-space: pre-line;
 }
 
 .featured .quote p {
-  font-size: 24px;
-  line-height: 1.45;
+  font-size: 22px;
+  line-height: 1.4;
   font-weight: 700;
   color: #fff;
-}
-
-.caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
-  margin-top: 14px;
-  font-size: 16px;
-}
-
-.venue {
-  color: #888;
 }
 
 .author {
-  font-weight: 700;
-  color: #fff;
+  margin-top: 20px;
+  color: #aaa;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .empty {
-  color: #888;
+  color: #aaa;
   text-align: center;
 }
 
-@media (max-width: 599px) {
-  .review {
-    gap: 16px;
+.credit {
+  margin: 48px 0 0;
+  text-align: right;
+  font-size: 11px;
+  color: #777;
+}
+
+@media (max-width: 699px) {
+  .content {
+    padding: 48px 16px 64px;
   }
 
-  .day {
-    font-size: 36px;
-  }
-
-  .quote p {
-    font-size: 16px;
+  .card {
+    padding: 24px;
   }
 
   .featured .quote p {
     font-size: 19px;
-  }
-
-  .caption {
-    flex-direction: column;
-    gap: 4px;
   }
 }

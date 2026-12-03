@@ -13,9 +13,15 @@ const ROWS = [
   { id: 2, quote: 'Som å høre originalen.', author: null, source: 'anmeldelse', venue: null, concert_date: null, is_published: false, is_featured: false, sort_order: 1 },
 ]
 
+// Bakgrunnsredigeringen øverst i fanen leser settings.
+const SETTINGS = {
+  select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: {}, error: null }) }) }),
+  update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+}
+
 function mockTable({ select = { data: ROWS, error: null }, write = { error: null } } = {}) {
   const calls = { insert: [], update: [], delete: [] }
-  supabase.from.mockImplementation(() => ({
+  supabase.from.mockImplementation((table) => table === 'settings' ? SETTINGS : ({
     select: () => ({ order: () => Promise.resolve(select) }),
     insert: (rows) => { calls.insert.push(rows); return Promise.resolve(write) },
     update: (patch) => ({ eq: (_col, id) => { calls.update.push({ patch, id }); return Promise.resolve(write) } }),

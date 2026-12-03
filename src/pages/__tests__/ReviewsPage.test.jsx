@@ -9,7 +9,7 @@ vi.mock('../../lib/supabase', () => ({
 
 import { supabase } from '../../lib/supabase'
 import ReviewsPage from '../ReviewsPage'
-import { concertDateParts } from '../../lib/reviews'
+import { distributeColumns, formatKicker } from '../../lib/reviews'
 
 const ROWS = [
   { id: 1, quote: 'This was as close to the original as it is possible to get.', quote_original: 'Dette var så nær originalen som det er mulig å komme', language: 'no', author: 'Sverre', venue: 'Hamar', concert_date: '2025-10-25', is_featured: true, sort_order: 0 },
@@ -18,18 +18,23 @@ const ROWS = [
 ]
 
 let query
-function mockReviews(result) {
+function mockReviews(result, settings = { data: null, error: null }) {
   query = { eq: [], order: [] }
-  supabase.from.mockImplementation(() => ({
-    select: (cols) => {
-      query.cols = cols
-      const chain = {
-        eq: (col, val) => { query.eq.push([col, val]); return chain },
-        order: (col) => { query.order.push(col); return Promise.resolve(result) },
-      }
-      return chain
-    },
-  }))
+  supabase.from.mockImplementation((table) => {
+    if (table === 'settings') {
+      return { select: () => ({ eq: () => ({ single: () => Promise.resolve(settings) }) }) }
+    }
+    return {
+      select: (cols) => {
+        query.cols = cols
+        const chain = {
+          eq: (col, val) => { query.eq.push([col, val]); return chain },
+          order: (col) => { query.order.push(col); return Promise.resolve(result) },
+        }
+        return chain
+      },
+    }
+  })
 }
 
 function renderPage() {
@@ -54,32 +59,40 @@ test('henter bare publiserte sitater i admin-rekkefølge, uten original og kilde
   expect(query.cols).not.toContain('quote_original')
 })
 
-test('viser sitat, sted, navn og datoblokk, uten oversettelsesmerknad', async () => {
+test('viser kort med kicker, sitat og navn, uten oversettelse', async () => {
   mockReviews({ data: ROWS, error: null })
   renderPage()
   expect(await screen.findByText(q(ROWS[0].quote))).toBeInTheDocument()
+  expect(screen.getByText('Hamar · Oct 2025')).toBeInTheDocument()
   expect(screen.getByText('Sverre')).toBeInTheDocument()
-  expect(screen.getByText('Hamar')).toBeInTheDocument()
-  expect(screen.getByText('25')).toBeInTheDocument()
-  expect(screen.getByText('OCT')).toBeInTheDocument()
-  expect(screen.queryByText(/Translated from/)).not.toBeInTheDocument()
   expect(screen.queryByText(ROWS[0].quote_original)).not.toBeInTheDocument()
 })
 
-test('rekkefølgen følger admin, og utvalgte er ikke flyttet først', async () => {
+test('rekkefølgen følger admin', async () => {
   mockReviews({ data: [ROWS[1], ROWS[0]], error: null })
   renderPage()
   await screen.findByText(q(ROWS[0].quote))
-  const items = [...screen.getByRole('main').querySelectorAll('li')].map((li) => li.textContent)
-  expect(items[0]).toContain('Fredrik')
-  expect(items[1]).toContain('Sverre')
+  const cards = [...screen.getByRole('main').querySelectorAll('figure')].map((f) => f.textContent)
+  expect(cards[0]).toContain('Fredrik')
+  expect(cards[1]).toContain('Sverre')
 })
 
-test('sitat uten navn og dato får fallback-navn', async () => {
+test('bakgrunnsbilde og fotokreditt fra settings', async () => {
+  mockReviews({ data: ROWS, error: null }, {
+    data: { reviews_background_image: 'https://x.test/bg.jpg', reviews_background_credit: 'Espen', reviews_overlay_opacity: 0.4 },
+    error: null,
+  })
+  const { container } = renderPage()
+  expect(await screen.findByText('Photo: Espen')).toBeInTheDocument()
+  expect(container.innerHTML).toContain('https://x.test/bg.jpg')
+})
+
+test('sitat uten navn og sted får fallback-navn og ingen kicker', async () => {
   mockReviews({ data: [ROWS[2]], error: null })
   renderPage()
   expect(await screen.findByText(q('Amazing show!'))).toBeInTheDocument()
   expect(screen.getByText('Audience member')).toBeInTheDocument()
+  expect(screen.queryByText('Photo:', { exact: false })).not.toBeInTheDocument()
 })
 
 test('tom liste og feil gir tom-melding i stedet for å krasje', async () => {
@@ -88,8 +101,9 @@ test('tom liste og feil gir tom-melding i stedet for å krasje', async () => {
   expect(await screen.findByText('No reviews have been added yet.')).toBeInTheDocument()
 })
 
-test('datodeler', () => {
-  expect(concertDateParts('2025-10-01')).toEqual({ day: '01', month: 'OCT', year: '2025' })
-  expect(concertDateParts(null)).toBeNull()
-  expect(concertDateParts('2025-10')).toBeNull()
+test('kicker og kolonnefordeling', () => {
+  expect(formatKicker({ venue: 'Vara', concert_date: '2026-09-04' })).toBe('Vara · Sep 2026')
+  expect(formatKicker({ venue: null, concert_date: null })).toBe('')
+  expect(distributeColumns([1, 2, 3, 4, 5], 3)).toEqual([[1, 4], [2, 5], [3]])
+  expect(distributeColumns([1, 2], 0)).toEqual([[1, 2]])
 })

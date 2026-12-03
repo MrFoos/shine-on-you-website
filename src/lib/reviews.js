@@ -1,18 +1,25 @@
-/**
- * { day: '25', month: 'OCT', year: '2025' } fra '2025-10-25', til datoblokken
- * som speiler den på Tour-sida. Null når datoen mangler.
- *
- * Datoen bygges lokalt fra delene. `new Date('2025-10-01')` tolkes som
- * UTC-midnatt og kan havne i forrige måned vest for Greenwich.
- */
-export function concertDateParts(isoDate) {
-  if (!isoDate) return null
-  const [y, m, d] = isoDate.split('-').map(Number)
-  if (!y || !m || !d) return null
-  const date = new Date(y, m - 1, d)
-  return {
-    day: String(d).padStart(2, '0'),
-    month: date.toLocaleString('en-GB', { month: 'short' }).toUpperCase(),
-    year: String(y),
+// Fast liste i stedet for toLocaleDateString: nyere ICU skriver «Sept» for en-GB,
+// og resultatet skal ikke avhenge av nettleseren.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** «Hamar · Oct 2025», bare det som finnes. Brukes som rød kicker på kortet. */
+export function formatKicker(review) {
+  let month = null
+  if (review.concert_date) {
+    const [y, m] = review.concert_date.split('-').map(Number)
+    if (y && m >= 1 && m <= 12) month = `${MONTHS[m - 1]} ${y}`
   }
+  return [review.venue, month].filter(Boolean).join(' · ')
+}
+
+/**
+ * Fordeler sitatene på kolonner rad for rad (1, 2, 3 øverst, så 4, 5, 6 …).
+ *
+ * CSS `columns` ville fylt nedover kolonne for kolonne, og da leses ikke
+ * rekkefølgen fra admin slik bandet har satt den.
+ */
+export function distributeColumns(items, count) {
+  const columns = Array.from({ length: Math.max(1, count) }, () => [])
+  items.forEach((item, i) => columns[i % columns.length].push(item))
+  return columns
 }

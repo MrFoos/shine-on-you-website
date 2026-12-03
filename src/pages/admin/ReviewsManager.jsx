@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import shared from './AdminShared.module.css'
 import styles from './ReviewsManager.module.css'
+import ReviewsBackgroundEditor from './ReviewsBackgroundEditor'
 
 export const SOURCES = [
   { value: 'facebook', label: 'Facebook' },
@@ -166,6 +167,8 @@ export default function ReviewsManager() {
         øverst og senere på /press. Skriv navn som «Kari N.» hvis personen ikke har
         sagt ja til fullt navn. Spillested og dato gjelder konserten sitatet handler om.
       </p>
+
+      <ReviewsBackgroundEditor />
 
       {error && <p className={shared.error}>{error}</p>}
 
