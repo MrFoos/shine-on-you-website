@@ -124,6 +124,28 @@ function quoteAttribution(q) {
   return [q.author || 'Audience member', formatKicker(q)].filter(Boolean).join(', ')
 }
 
+// Originalspråket til sitatene, med anførselstegnene som brukes på det språket.
+const ORIGINAL_LANGUAGES = {
+  no: { name: 'Norsk', open: '«', close: '»' },
+  sv: { name: 'Svenska', open: '”', close: '”' },
+  da: { name: 'Dansk', open: '»', close: '«' },
+}
+
+/** Originalteksten klar til å limes inn, eller null for sitater skrevet på engelsk. */
+function originalQuote(q) {
+  const lang = ORIGINAL_LANGUAGES[q.language]
+  const text = q.quote_original?.trim()
+  if (!lang || !text) return null
+  // Uten måned: «Oct 2025» er engelsk og passer ikke i en norsk eller svensk tekst.
+  const source = [q.author || null, q.venue].filter(Boolean).join(', ')
+  return {
+    ...lang,
+    code: q.language,
+    text,
+    copy: `${lang.open}${text}${lang.close}${source ? ` – ${source}` : ''}`,
+  }
+}
+
 function CopyButton({ text, label = 'Copy text' }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -183,7 +205,7 @@ export default function PressPage() {
       .then(({ data }) => setLinks(data ?? []))
     supabase
       .from('reviews')
-      .select('id, quote, author, venue, concert_date')
+      .select('id, quote, quote_original, language, author, venue, concert_date')
       .eq('is_published', true)
       .eq('is_featured', true)
       .order('sort_order')
@@ -263,10 +285,12 @@ export default function PressPage() {
             <div id="quotes" className={styles.texts}>
               <h2>What audiences say</h2>
               <p className={styles.sectionNote}>
-                Free to use on ticket pages, posters and social media.
+                Free to use on ticket pages, posters and social media. Quotes first written in
+                Norwegian or Swedish include the original, for local campaigns.
               </p>
               {quotes.map((q) => {
                 const attribution = quoteAttribution(q)
+                const original = originalQuote(q)
                 return (
                   <figure key={q.id} className={styles.textCard}>
                     <blockquote className={styles.quote}>“{q.quote}”</blockquote>
@@ -274,6 +298,18 @@ export default function PressPage() {
                       <figcaption className={styles.fileMeta}>{attribution}</figcaption>
                       <CopyButton text={`“${q.quote}” – ${attribution}`} label="Copy quote" />
                     </div>
+                    {original && (
+                      <div className={styles.original} lang={original.code}>
+                        <p className={styles.originalLabel}>Original · {original.name}</p>
+                        <blockquote className={styles.originalQuote}>
+                          {original.open}{original.text}{original.close}
+                        </blockquote>
+                        <div className={styles.textHead}>
+                          <span />
+                          <CopyButton text={original.copy} label="Copy original" />
+                        </div>
+                      </div>
+                    )}
                   </figure>
                 )
               })}

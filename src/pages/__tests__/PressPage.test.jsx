@@ -271,3 +271,27 @@ test('faktaboks, kampanjepakke og kontakt vises når de er fylt ut', async () =>
   const nav = screen.getByRole('navigation', { name: 'Sections on this page' })
   expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Facts', 'Campaign kit', 'Logo', 'Contact'])
 })
+
+test('sitater med originaltekst viser og kopierer originalen med riktige anførselstegn', async () => {
+  const writeText = vi.fn().mockResolvedValue()
+  Object.assign(navigator, { clipboard: { writeText } })
+  mockTables({
+    quotes: [
+      { id: 1, quote: 'Best concert in ages.', quote_original: 'Bästa konserten på länge.', language: 'sv', author: 'Jan', venue: 'Göteborg', concert_date: '2025-03-01' },
+      { id: 2, quote: 'Goosebumps.', quote_original: 'Gåsehud.', language: 'no', author: null, venue: 'Hamar', concert_date: null },
+      { id: 3, quote: 'Brilliant.', quote_original: null, language: null, author: 'Ann', venue: null, concert_date: null },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByText('Original · Svenska')).toBeInTheDocument()
+  expect(screen.getByText('”Bästa konserten på länge.”').closest('[lang]')).toHaveAttribute('lang', 'sv')
+  expect(screen.getByText('«Gåsehud.»')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Copy original' })).toHaveLength(2)
+
+  const [sv, no] = screen.getAllByRole('button', { name: 'Copy original' })
+  fireEvent.click(sv)
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('”Bästa konserten på länge.” – Jan, Göteborg'))
+  fireEvent.click(no)
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('«Gåsehud.» – Hamar'))
+})

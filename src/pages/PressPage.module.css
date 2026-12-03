@@ -384,3 +384,26 @@
     grid-column: 1;
   }
 }
+
+.original {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #262626;
+}
+
+.originalLabel {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #cc0000;
+}
+
+.originalQuote {
+  margin: 0 0 8px;
+  color: #bbb;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
