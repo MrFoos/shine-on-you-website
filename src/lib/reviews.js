@@ -1,6 +1,4 @@
-// Fast liste i stedet for toLocaleDateString: nyere ICU skriver «Sept» for en-GB,
-// og resultatet skal ikke avhenge av nettleseren.
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+import { MONTHS } from './date'
 
 /** «Hamar · Oct 2025», bare det som finnes. Brukes som rød kicker på kortet. */
 export function formatKicker(review) {

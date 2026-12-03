@@ -1,10 +1,8 @@
+import { eventDateParts } from '../lib/date'
 import styles from './NextShowCard.module.css'
 
 export default function NextShowCard({ event, kicker }) {
-  const date = new Date(event.date + 'T00:00:00')
-  const day = String(date.getDate()).padStart(2, '0')
-  const month = date.toLocaleString('nb-NO', { month: 'short' }).toUpperCase().replace('.', '')
-  const year = date.getFullYear()
+  const { day, month, year } = eventDateParts(event.date)
 
   return (
     <div className={styles.card}>

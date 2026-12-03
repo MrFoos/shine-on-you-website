@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { todayLocalISO } from '../lib/date'
+import { eventDateParts, todayLocalISO } from '../lib/date'
 import styles from './Events.module.css'
 
 function TicketLabel({ event }) {
@@ -17,10 +17,7 @@ function TicketLabel({ event }) {
 }
 
 function EventCard({ event, past }) {
-  const d = new Date(event.date)
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = d.toLocaleString('nb-NO', { month: 'short' }).toUpperCase().replace('.', '')
-  const year = d.getFullYear()
+  const { day, month, year } = eventDateParts(event.date)
 
   return (
     <div className={`${styles.event}${past ? ` ${styles.pastEvent}` : ''}`}>
