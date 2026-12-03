@@ -7,6 +7,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { bookingLine } from './booking-line.js'
 import { readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
@@ -35,6 +36,13 @@ const { data: events } = await supabase
   .limit(10)
 
 const upcoming = events ?? []
+
+// Booking-lenken hentes fra samme felt som «Book us»-knappen på forsiden.
+const { data: settings } = await supabase
+  .from('settings')
+  .select('hero_cta_secondary_href')
+  .eq('id', 1)
+  .single()
 
 // ── llms.txt ────────────────────────────────────────────────────────────────
 
@@ -66,7 +74,7 @@ full light show and visual production.
 ${concertLines}
 
 ## Booking
-Booking inquiries: see https://shineonyou.no/book
+${bookingLine(settings?.hero_cta_secondary_href)}
 
 ## Social media
 - Facebook: https://www.facebook.com/shineonyouband
