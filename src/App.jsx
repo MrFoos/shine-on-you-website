@@ -8,6 +8,7 @@ import TourPage from './pages/TourPage'
 import VideosPage from './pages/VideosPage'
 import PressPage from './pages/PressPage'
 import ReviewsPage from './pages/ReviewsPage'
+import TechPage from './pages/TechPage'
 import AdminLogin from './pages/admin/AdminLogin'
 import AdminDashboard from './pages/admin/AdminDashboard'
 
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/tour" element={<TourPage />} />
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/press" element={<PressPage />} />
+          <Route path="/tech" element={<TechPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route

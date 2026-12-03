@@ -1,5 +1,5 @@
 /**
- * Post-build script: skriver dist/press/index.html.
+ * Post-build script: skriver dist/press/index.html og dist/tech/index.html.
  *
  * Siten er en SPA der alle ruter serveres fra én index.html, så `noindex` fra
  * react-helmet finnes bare etter at JavaScript har kjørt. Crawlere som ikke
@@ -36,6 +36,9 @@ html = html.replace('<head>', `<head>\n    ${ROBOTS}`)
 // Forsidens fallback-innhold hører ikke hjemme på press-siden.
 html = html.replace(/<div id="static-fallback"[\s\S]*?<\/div>\s*(?=<\/div>)/, '')
 
-mkdirSync(resolve(dist, 'press'), { recursive: true })
-writeFileSync(resolve(dist, 'press', 'index.html'), html, 'utf8')
-console.log('[generate-press-html] dist/press/index.html skrevet.')
+// /tech er uoppført på samme måte som /press, med rider og stageplot.
+for (const page of ['press', 'tech']) {
+  mkdirSync(resolve(dist, page), { recursive: true })
+  writeFileSync(resolve(dist, page, 'index.html'), html, 'utf8')
+  console.log(`[generate-press-html] dist/${page}/index.html skrevet.`)
+}

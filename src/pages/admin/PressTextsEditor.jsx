@@ -3,7 +3,13 @@ import { supabase } from '../../lib/supabase'
 import { PRESS_TEXTS, wordCount } from '../../lib/press'
 import shared from './AdminShared.module.css'
 
-export default function PressTextsEditor() {
+// Brukes både for presseskrivene og for teksten på /tech; begge ligger i press_texts.
+export default function PressTextsEditor({
+  fields = PRESS_TEXTS,
+  summary = 'Presseskriv',
+  hint = 'Vises på /press med en kopier-knapp. Et tomt felt skjules på siden.',
+  saveLabel = 'Lagre presseskriv',
+}) {
   const [texts, setTexts] = useState({})
   const [original, setOriginal] = useState({})
   // Lagring før tekstene er lest inn ville skrevet tomme felt over de ekte.
@@ -28,7 +34,7 @@ export default function PressTextsEditor() {
       })
   }, [])
 
-  const changed = PRESS_TEXTS.filter((t) => (texts[t.key] ?? '') !== (original[t.key] ?? ''))
+  const changed = fields.filter((t) => (texts[t.key] ?? '') !== (original[t.key] ?? ''))
 
   const handleSave = async () => {
     setSaving(true)
@@ -50,33 +56,31 @@ export default function PressTextsEditor() {
 
   return (
     <details className={shared.form} open>
-      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Presseskriv</summary>
-      <p className={shared.fieldHint}>
-        Vises på /press med en kopier-knapp. Et tomt felt skjules på siden.
-      </p>
+      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{summary}</summary>
+      <p className={shared.fieldHint}>{hint}</p>
 
       {error && <p className={shared.error}>{error}</p>}
 
-      {PRESS_TEXTS.map((t) => {
+      {fields.map((t) => {
         const words = wordCount(texts[t.key])
         return (
           <div key={t.key} className={shared.formRow}>
-            <label htmlFor={`press-${t.key}`}>{t.lang} – {t.title.toLowerCase()}</label>
+            <label htmlFor={`press-${t.key}`}>{t.label ?? `${t.lang} – ${t.title.toLowerCase()}`}</label>
             <textarea
               id={`press-${t.key}`}
-              rows={t.target > 100 ? 12 : 4}
+              rows={t.rows ?? (t.target > 100 ? 12 : 4)}
               value={texts[t.key] ?? ''}
               onChange={(e) => setTexts((prev) => ({ ...prev, [t.key]: e.target.value }))}
               disabled={!loaded}
             />
-            <span className={shared.fieldHint}>{words} ord (mål: ca. {t.target})</span>
+            {t.target && <span className={shared.fieldHint}>{words} ord (mål: ca. {t.target})</span>}
           </div>
         )
       })}
 
       <div className={shared.formActions}>
         <button type="button" onClick={handleSave} disabled={!loaded || saving || changed.length === 0}>
-          {saving ? 'Lagrer…' : saved ? 'Lagret ✓' : 'Lagre presseskriv'}
+          {saving ? 'Lagrer…' : saved ? 'Lagret ✓' : saveLabel}
         </button>
       </div>
     </details>
