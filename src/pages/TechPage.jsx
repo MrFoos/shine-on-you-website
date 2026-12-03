@@ -50,14 +50,18 @@ export default function TechPage() {
             day. Logos and press texts are on the <Link to="/press">press page</Link>.
           </p>
 
-          {notes && (
+          {loading && (
+            <div role="status" aria-label="Loading technical info"><div className="events-spinner" /></div>
+          )}
+
+          {!loading && notes && (
             <div className={styles.texts}>
               <h2>Production</h2>
               <p className={styles.textBody}>{notes}</p>
             </div>
           )}
 
-          {documents.length > 0 && (
+          {!loading && documents.length > 0 && (
             <div className={styles.documents}>
               <h2>Documents</h2>
               <ul className={styles.fileList}>

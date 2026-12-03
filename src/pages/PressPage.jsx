@@ -189,27 +189,33 @@ export default function PressPage() {
   // De utvalgte publikumssitatene fra /reviews, til billettsider og plakater.
   const [quotes, setQuotes] = useState([])
 
+  // Alt vises samlet når hentingen er ferdig. Ellers står logoene alene først,
+  // og seksjonene over dukker opp og dytter dem nedover.
+  const [loading, setLoading] = useState(true)
+
   useEffect(() => {
-    supabase
-      .from('presskit_files')
-      .select('*')
-      .then(({ data }) => setDocuments(sortPressKitFiles(documentsIn(data, 'press'))))
-    supabase
-      .from('press_texts')
-      .select('key, body')
-      .then(({ data }) => setTexts(Object.fromEntries((data ?? []).map((r) => [r.key, r.body]))))
-    supabase
-      .from('press_links')
-      .select('id, label, url, sort_order')
-      .order('sort_order')
-      .then(({ data }) => setLinks(data ?? []))
-    supabase
-      .from('reviews')
-      .select('id, quote, quote_original, language, author, venue, concert_date')
-      .eq('is_published', true)
-      .eq('is_featured', true)
-      .order('sort_order')
-      .then(({ data }) => setQuotes(data ?? []))
+    Promise.allSettled([
+      supabase
+        .from('presskit_files')
+        .select('*')
+        .then(({ data }) => setDocuments(sortPressKitFiles(documentsIn(data, 'press')))),
+      supabase
+        .from('press_texts')
+        .select('key, body')
+        .then(({ data }) => setTexts(Object.fromEntries((data ?? []).map((r) => [r.key, r.body])))),
+      supabase
+        .from('press_links')
+        .select('id, label, url, sort_order')
+        .order('sort_order')
+        .then(({ data }) => setLinks(data ?? [])),
+      supabase
+        .from('reviews')
+        .select('id, quote, quote_original, language, author, venue, concert_date')
+        .eq('is_published', true)
+        .eq('is_featured', true)
+        .order('sort_order')
+        .then(({ data }) => setQuotes(data ?? [])),
+    ]).then(() => setLoading(false))
   }, [])
 
   const groupTexts = (defs, languages) => languages
@@ -255,175 +261,181 @@ export default function PressPage() {
             surfaces. Photos, video and reels are in the <Link to="/media">media bank</Link>.
           </p>
 
-          {sections.length > 1 && (
-            <nav className={styles.jumpNav} aria-label="Sections on this page">
-              {sections.map((sec) => (
-                <a key={sec.id} href={`#${sec.id}`}>{sec.label}</a>
-              ))}
-            </nav>
-          )}
-
-          {textGroups.length > 0 && (
-            <div id="press-texts" className={styles.texts}>
-              <h2>Press texts</h2>
-              <LanguageTabs
-                id="lang"
-                groups={textGroups}
-                renderItem={(t) => <PressText key={t.key} title={t.title} body={texts[t.key]} />}
-              />
-            </div>
-          )}
-
-          {facts && (
-            <div id="facts" className={styles.texts}>
-              <h2>Facts</h2>
-              <FactList text={facts} />
-            </div>
-          )}
-
-          {quotes.length > 0 && (
-            <div id="quotes" className={styles.texts}>
-              <h2>What audiences say</h2>
-              <p className={styles.sectionNote}>
-                Free to use on ticket pages, posters and social media. Quotes first written in
-                Norwegian or Swedish include the original, for local campaigns.
-              </p>
-              {quotes.map((q) => {
-                const attribution = quoteAttribution(q)
-                const original = originalQuote(q)
-                return (
-                  <figure key={q.id} className={styles.textCard}>
-                    <blockquote className={styles.quote}>“{q.quote}”</blockquote>
-                    <div className={styles.textHead}>
-                      <figcaption className={styles.fileMeta}>{attribution}</figcaption>
-                      <CopyButton text={`“${q.quote}” – ${attribution}`} label="Copy quote" />
-                    </div>
-                    {original && (
-                      <div className={styles.original} lang={original.code}>
-                        <p className={styles.originalLabel}>Original · {original.name}</p>
-                        <blockquote className={styles.originalQuote}>
-                          {original.open}{original.text}{original.close}
-                        </blockquote>
-                        <div className={styles.textHead}>
-                          <span />
-                          <CopyButton text={original.copy} label="Copy original" />
-                        </div>
-                      </div>
-                    )}
-                  </figure>
-                )
-              })}
-            </div>
-          )}
-
-          {campaignGroups.length > 0 && (
-            <div id="campaign" className={styles.texts}>
-              <h2>Campaign kit</h2>
-              <p className={styles.sectionNote}>
-                Ready-made texts for promoters, one for each stage of the campaign. Fill in the parts
-                in [brackets]; quotes are in the section above. Posters and graphics are under
-                Documents, photos and reels in the <Link to="/media">media bank</Link>.
-              </p>
-              <LanguageTabs
-                id="campaign"
-                groups={campaignGroups}
-                renderItem={(t) => (
-                  <PressText key={t.key} title={t.title} note={t.when} body={texts[t.key]} />
-                )}
-              />
-            </div>
-          )}
-
-          {links.length > 0 && (
-            <div id="links" className={styles.documents}>
-              <h2>Links</h2>
-              <ul className={styles.fileList}>
-                {links.map((link) => (
-                  <li key={link.id}>
-                    <a href={link.url} target="_blank" rel="noreferrer" className={styles.fileBtn}>
-                      <span className={styles.fileLabel}>{link.label}</span>
-                      <span className={styles.fileMeta}>{displayHost(link.url)}</span>
-                    </a>
-                  </li>
+          {loading ? (
+            <div role="status" aria-label="Loading press material"><div className="events-spinner" /></div>
+          ) : (
+          <>
+            {sections.length > 1 && (
+              <nav className={styles.jumpNav} aria-label="Sections on this page">
+                {sections.map((sec) => (
+                  <a key={sec.id} href={`#${sec.id}`}>{sec.label}</a>
                 ))}
-              </ul>
-            </div>
-          )}
+              </nav>
+            )}
 
-          <div id="logo" className={styles.sectionHead}>
-            <h2>Logo</h2>
-            <a className={styles.zipBtn} href={ZIP_FILE} download>
-              Download all logos (ZIP)
-            </a>
-          </div>
+            {textGroups.length > 0 && (
+              <div id="press-texts" className={styles.texts}>
+                <h2>Press texts</h2>
+                <LanguageTabs
+                  id="lang"
+                  groups={textGroups}
+                  renderItem={(t) => <PressText key={t.key} title={t.title} body={texts[t.key]} />}
+                />
+              </div>
+            )}
 
-          <div className={styles.logoGrid}>
-            {LOGOS.map((logo) => (
-              <article key={logo.id} className={styles.logoCard}>
-                <div
-                  className={[styles.preview, logo.tallPreview ? styles.previewTall : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  <img src={logo.preview} alt={`Shine On You – ${logo.name}`} />
-                </div>
-                <h3>{logo.name}</h3>
-                <p className={styles.note}>{logo.note}</p>
+            {facts && (
+              <div id="facts" className={styles.texts}>
+                <h2>Facts</h2>
+                <FactList text={facts} />
+              </div>
+            )}
+
+            {quotes.length > 0 && (
+              <div id="quotes" className={styles.texts}>
+                <h2>What audiences say</h2>
+                <p className={styles.sectionNote}>
+                  Free to use on ticket pages, posters and social media. Quotes first written in
+                  Norwegian or Swedish include the original, for local campaigns.
+                </p>
+                {quotes.map((q) => {
+                  const attribution = quoteAttribution(q)
+                  const original = originalQuote(q)
+                  return (
+                    <figure key={q.id} className={styles.textCard}>
+                      <blockquote className={styles.quote}>“{q.quote}”</blockquote>
+                      <div className={styles.textHead}>
+                        <figcaption className={styles.fileMeta}>{attribution}</figcaption>
+                        <CopyButton text={`“${q.quote}” – ${attribution}`} label="Copy quote" />
+                      </div>
+                      {original && (
+                        <div className={styles.original} lang={original.code}>
+                          <p className={styles.originalLabel}>Original · {original.name}</p>
+                          <blockquote className={styles.originalQuote}>
+                            {original.open}{original.text}{original.close}
+                          </blockquote>
+                          <div className={styles.textHead}>
+                            <span />
+                            <CopyButton text={original.copy} label="Copy original" />
+                          </div>
+                        </div>
+                      )}
+                    </figure>
+                  )
+                })}
+              </div>
+            )}
+
+            {campaignGroups.length > 0 && (
+              <div id="campaign" className={styles.texts}>
+                <h2>Campaign kit</h2>
+                <p className={styles.sectionNote}>
+                  Ready-made texts for promoters, one for each stage of the campaign. Fill in the parts
+                  in [brackets]; quotes are in the section above. Posters and graphics are under
+                  Documents, photos and reels in the <Link to="/media">media bank</Link>.
+                </p>
+                <LanguageTabs
+                  id="campaign"
+                  groups={campaignGroups}
+                  renderItem={(t) => (
+                    <PressText key={t.key} title={t.title} note={t.when} body={texts[t.key]} />
+                  )}
+                />
+              </div>
+            )}
+
+            {links.length > 0 && (
+              <div id="links" className={styles.documents}>
+                <h2>Links</h2>
                 <ul className={styles.fileList}>
-                  {logo.files.map(({ label, meta, file }) => (
-                    <li key={file}>
-                      <a
-                        href={file}
-                        download
-                        className={styles.fileBtn}
-                        aria-label={`${logo.name} — ${label}, ${meta}`}
-                      >
-                        <span className={styles.fileLabel}>{label}</span>
-                        <span className={styles.fileMeta}>{meta}</span>
+                  {links.map((link) => (
+                    <li key={link.id}>
+                      <a href={link.url} target="_blank" rel="noreferrer" className={styles.fileBtn}>
+                        <span className={styles.fileLabel}>{link.label}</span>
+                        <span className={styles.fileMeta}>{displayHost(link.url)}</span>
                       </a>
                     </li>
                   ))}
                 </ul>
-              </article>
-            ))}
-          </div>
+              </div>
+            )}
 
-          {documents.length > 0 && (
-            <div id="documents" className={styles.documents}>
-              <h2>Documents</h2>
-              <ul className={styles.fileList}>
-                {documents.map((doc) => (
-                  <li key={doc.id}>
-                    <a
-                      href={supabase.storage.from('presskit').getPublicUrl(doc.storage_path).data.publicUrl}
-                      download
-                      className={styles.fileBtn}
-                    >
-                      <span className={styles.fileLabel}>{doc.label}</span>
-                      <span className={styles.fileMeta}>
-                        {doc.storage_path.split('.').pop().toUpperCase()}
-                      </span>
-                    </a>
-                  </li>
+            <div id="logo" className={styles.sectionHead}>
+              <h2>Logo</h2>
+              <a className={styles.zipBtn} href={ZIP_FILE} download>
+                Download all logos (ZIP)
+              </a>
+            </div>
+
+            <div className={styles.logoGrid}>
+              {LOGOS.map((logo) => (
+                <article key={logo.id} className={styles.logoCard}>
+                  <div
+                    className={[styles.preview, logo.tallPreview ? styles.previewTall : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <img src={logo.preview} alt={`Shine On You – ${logo.name}`} />
+                  </div>
+                  <h3>{logo.name}</h3>
+                  <p className={styles.note}>{logo.note}</p>
+                  <ul className={styles.fileList}>
+                    {logo.files.map(({ label, meta, file }) => (
+                      <li key={file}>
+                        <a
+                          href={file}
+                          download
+                          className={styles.fileBtn}
+                          aria-label={`${logo.name} — ${label}, ${meta}`}
+                        >
+                          <span className={styles.fileLabel}>{label}</span>
+                          <span className={styles.fileMeta}>{meta}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+
+            {documents.length > 0 && (
+              <div id="documents" className={styles.documents}>
+                <h2>Documents</h2>
+                <ul className={styles.fileList}>
+                  {documents.map((doc) => (
+                    <li key={doc.id}>
+                      <a
+                        href={supabase.storage.from('presskit').getPublicUrl(doc.storage_path).data.publicUrl}
+                        download
+                        className={styles.fileBtn}
+                      >
+                        <span className={styles.fileLabel}>{doc.label}</span>
+                        <span className={styles.fileMeta}>
+                          {doc.storage_path.split('.').pop().toUpperCase()}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className={styles.guidelines}>
+              <h2>Using the logo</h2>
+              <ul>
+                {GUIDELINES.map((rule) => (
+                  <li key={rule}>{rule}</li>
                 ))}
               </ul>
             </div>
-          )}
 
-          <div className={styles.guidelines}>
-            <h2>Using the logo</h2>
-            <ul>
-              {GUIDELINES.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </div>
-
-          {contacts && (
-            <div id="contact" className={styles.contact}>
-              <h2>Contact</h2>
-              <FactList text={contacts} />
-            </div>
+            {contacts && (
+              <div id="contact" className={styles.contact}>
+                <h2>Contact</h2>
+                <FactList text={contacts} />
+              </div>
+            )}
+          </>
           )}
         </section>
       </main>
