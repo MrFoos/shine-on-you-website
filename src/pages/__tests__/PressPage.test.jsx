@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { existsSync, readFileSync } from 'node:fs'
@@ -20,10 +20,22 @@ import { supabase } from '../../lib/supabase'
 import PressPage, { LOGOS, ZIP_FILE } from '../PressPage'
 import { ZIP_NAME, collectFiles, createZip, readZipEntries } from '../../../scripts/build-press-zip.js'
 
-function mockDocuments(rows) {
-  supabase.from.mockImplementation(() => ({
-    select: () => Promise.resolve({ data: rows, error: null }),
+// select() gir et promise som også har .order(), så samme mock dekker alle tabellene.
+function result(data) {
+  const p = Promise.resolve({ data, error: null })
+  p.order = () => p
+  return p
+}
+
+function mockTables({ documents = [], texts = [], links = [] } = {}) {
+  const byTable = { presskit_files: documents, press_texts: texts, press_links: links }
+  supabase.from.mockImplementation((table) => ({
+    select: () => result(byTable[table] ?? []),
   }))
+}
+
+function mockDocuments(rows) {
+  mockTables({ documents: rows })
 }
 
 beforeEach(() => {
@@ -133,4 +145,75 @@ test('dokumenter fra admin vises i sortert rekkefølge, med filtype', async () =
   const links = await screen.findAllByRole('link', { name: /Teknisk rider|Stageplot/ })
   expect(links.map((a) => a.textContent)).toEqual(['Teknisk riderPDF', 'StageplotPNG'])
   expect(links[0]).toHaveAttribute('href', 'https://supabase.test/1-rider.pdf')
+})
+
+test('presseskriv og lenker vises ikke før de er lagt inn', async () => {
+  renderPage()
+  await waitFor(() => expect(screen.getByText('Using the logo')).toBeInTheDocument())
+  expect(screen.queryByRole('heading', { name: 'Press texts' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Links' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Sections on this page' })).not.toBeInTheDocument()
+})
+
+test('presseskriv vises ett språk om gangen, tomme tekster skjules', async () => {
+  mockTables({
+    texts: [
+      { key: 'short_en', body: 'Shine On You is a tribute band.' },
+      { key: 'long_en', body: '   ' },
+      { key: 'short_no', body: 'Shine On You er et tributeband.' },
+      { key: 'short_sv', body: 'Shine On You är ett tributeband.' },
+    ],
+  })
+  renderPage()
+
+  expect(await screen.findByRole('heading', { name: 'Press texts' })).toBeInTheDocument()
+  const tabs = screen.getAllByRole('tab')
+  expect(tabs.map((t) => t.textContent)).toEqual(['English', 'Norsk', 'Svenska'])
+  expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+
+  expect(screen.getByText('Shine On You is a tribute band.')).toBeInTheDocument()
+  expect(screen.queryByText('Shine On You er et tributeband.')).not.toBeInTheDocument()
+  expect(screen.queryByText('Long')).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Svenska' }))
+  expect(screen.getByRole('tabpanel')).toHaveAttribute('lang', 'sv')
+  expect(screen.getByText('Shine On You är ett tributeband.')).toBeInTheDocument()
+  expect(screen.queryByText('Shine On You is a tribute band.')).not.toBeInTheDocument()
+})
+
+test('snarveiene øverst peker bare på seksjoner som finnes', async () => {
+  mockTables({ texts: [{ key: 'short_en', body: 'Tekst.' }] })
+  renderPage()
+
+  const nav = await screen.findByRole('navigation', { name: 'Sections on this page' })
+  await waitFor(() => expect(nav.querySelectorAll('a')).toHaveLength(2))
+  expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['#press-texts', '#logo'])
+  expect(document.getElementById('press-texts')).not.toBeNull()
+  expect(document.getElementById('logo')).not.toBeNull()
+})
+
+test('kopier-knappen legger teksten på utklippstavla', async () => {
+  const writeText = vi.fn().mockResolvedValue()
+  Object.assign(navigator, { clipboard: { writeText } })
+  mockTables({ texts: [{ key: 'short_en', body: 'Kort tekst.' }] })
+  renderPage()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy text' }))
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('Kort tekst.'))
+  expect(await screen.findByRole('button', { name: 'Copied ✓' })).toBeInTheDocument()
+})
+
+test('lenkene vises i rekkefølge med domene, og åpnes i ny fane', async () => {
+  mockTables({
+    links: [
+      { id: 1, label: 'YouTube', url: 'https://www.youtube.com/@shineonyouband', sort_order: 0 },
+      { id: 2, label: 'Spotify', url: 'https://open.spotify.com/artist/x', sort_order: 1 },
+    ],
+  })
+  renderPage()
+
+  const yt = await screen.findByRole('link', { name: /YouTube/ })
+  expect(yt).toHaveTextContent('YouTubeyoutube.com')
+  expect(yt).toHaveAttribute('target', '_blank')
+  expect(screen.getByRole('link', { name: /Spotify/ })).toHaveTextContent('open.spotify.com')
 })

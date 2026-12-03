@@ -177,3 +177,124 @@
 .documents h2 {
   margin-bottom: 24px;
 }
+
+.texts {
+  max-width: 720px;
+  margin: 0 auto 64px;
+}
+
+.texts h2 {
+  margin-bottom: 24px;
+}
+
+.texts h3 {
+  margin: 32px 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #cc0000;
+}
+
+.textCard {
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  border: 1px solid #333;
+  border-radius: 4px;
+}
+
+.textHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.textHead h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.copyBtn {
+  padding: 6px 14px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.copyBtn:hover {
+  border-color: #fff;
+  background: #111;
+}
+
+.textBody {
+  margin: 0;
+  color: #ccc;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+/* Snarveier øverst og faner for språk, så siden ikke må scrolles i ett. */
+.jumpNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  margin: -24px auto 48px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.jumpNav a {
+  color: #bbb;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.jumpNav a:hover {
+  color: #fff;
+  border-bottom-color: #cc0000;
+}
+
+#press-texts,
+#links,
+#logo,
+#documents {
+  scroll-margin-top: 96px;
+}
+
+.langTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #333;
+}
+
+.langTab {
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #999;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.langTab:hover {
+  color: #fff;
+}
+
+.langTab[aria-selected='true'] {
+  color: #fff;
+  border-bottom-color: #cc0000;
+}

@@ -6,7 +6,7 @@ const PAGE_SIZE = 50
 
 const TABLE_OPTIONS = [
   'all', 'events', 'about', 'members', 'videos',
-  'gallery', 'presskit_files', 'reviews', 'settings', 'contact',
+  'gallery', 'presskit_files', 'press_texts', 'press_links', 'reviews', 'settings', 'contact',
   'storage:gallery', 'storage:members', 'storage:presskit',
 ]
 

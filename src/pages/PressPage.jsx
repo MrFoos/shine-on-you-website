@@ -5,6 +5,7 @@ import Footer from '../components/Footer'
 import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 import { sortPressKitFiles } from '../lib/presskit'
+import { PRESS_LANGUAGES, PRESS_TEXTS, displayHost, wordCount } from '../lib/press'
 import styles from './PressPage.module.css'
 
 const BASE = '/press/logo'
@@ -50,23 +51,77 @@ const GUIDELINES = [
   'For print, use the PDFs. They are vector files and scale to any size without loss of quality.',
 ]
 
+function PressText({ title, body }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(body)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Uten utklippstavle (http, gammel nettleser) kan teksten fortsatt merkes og kopieres.
+    }
+  }
+  return (
+    <article className={styles.textCard}>
+      <div className={styles.textHead}>
+        <h4>{title} <span className={styles.fileMeta}>· {wordCount(body)} words</span></h4>
+        <button type="button" className={styles.copyBtn} onClick={copy}>
+          {copied ? 'Copied ✓' : 'Copy text'}
+        </button>
+      </div>
+      <p className={styles.textBody}>{body}</p>
+    </article>
+  )
+}
+
 export default function PressPage() {
   // Dokumentene bandet selv laster opp i admin — rider, stageplot og lignende.
   // Logoene over ligger i repoet, se BRANDING.md for hvorfor.
   const [documents, setDocuments] = useState([])
+  // Presseskriv og lenker redigeres i admin. Feiler hentingen, skjules
+  // seksjonene; logoene under virker uansett.
+  const [texts, setTexts] = useState({})
+  const [links, setLinks] = useState([])
+  const [activeLang, setActiveLang] = useState(null)
 
   useEffect(() => {
     supabase
       .from('presskit_files')
       .select('*')
       .then(({ data }) => setDocuments(sortPressKitFiles(data)))
+    supabase
+      .from('press_texts')
+      .select('key, body')
+      .then(({ data }) => setTexts(Object.fromEntries((data ?? []).map((r) => [r.key, r.body]))))
+    supabase
+      .from('press_links')
+      .select('id, label, url, sort_order')
+      .order('sort_order')
+      .then(({ data }) => setLinks(data ?? []))
   }, [])
+
+  const textGroups = PRESS_LANGUAGES
+    .map(({ lang, code }) => ({
+      lang,
+      code,
+      items: PRESS_TEXTS.filter((t) => t.lang === lang && texts[t.key]?.trim()),
+    }))
+    .filter((g) => g.items.length > 0)
+  const currentGroup = textGroups.find((g) => g.code === activeLang) ?? textGroups[0]
+
+  const sections = [
+    currentGroup && { id: 'press-texts', label: 'Press texts' },
+    links.length > 0 && { id: 'links', label: 'Links' },
+    { id: 'logo', label: 'Logo' },
+    documents.length > 0 && { id: 'documents', label: 'Documents' },
+  ].filter(Boolean)
 
   return (
     <div className="container">
       <SEO
         title="Press"
-        description="Logos and promotional material from Shine On You."
+        description="Press texts, logos and promotional material from Shine On You."
         canonicalPath="/press"
       />
       <Helmet>
@@ -77,12 +132,69 @@ export default function PressPage() {
         <section className={styles.pressPage}>
           <h1>Press</h1>
           <p className={styles.intro}>
-            Logos and promotional material, free to use in coverage, posters and
+            Press texts, logos and promotional material, free to use in coverage, posters and
             programmes. Small is sized for web and screen, large for print and big
             surfaces.
           </p>
 
-          <div className={styles.sectionHead}>
+          {sections.length > 1 && (
+            <nav className={styles.jumpNav} aria-label="Sections on this page">
+              {sections.map((sec) => (
+                <a key={sec.id} href={`#${sec.id}`}>{sec.label}</a>
+              ))}
+            </nav>
+          )}
+
+          {currentGroup && (
+            <div id="press-texts" className={styles.texts}>
+              <h2>Press texts</h2>
+              {/* Ett språk om gangen, ellers blir siden svært lang. */}
+              <div className={styles.langTabs} role="tablist" aria-label="Language">
+                {textGroups.map((group) => (
+                  <button
+                    key={group.code}
+                    type="button"
+                    role="tab"
+                    id={`lang-tab-${group.code}`}
+                    aria-selected={group.code === currentGroup.code}
+                    aria-controls={`lang-panel-${group.code}`}
+                    className={styles.langTab}
+                    onClick={() => setActiveLang(group.code)}
+                  >
+                    {group.lang}
+                  </button>
+                ))}
+              </div>
+              <section
+                role="tabpanel"
+                id={`lang-panel-${currentGroup.code}`}
+                aria-labelledby={`lang-tab-${currentGroup.code}`}
+                lang={currentGroup.code}
+              >
+                {currentGroup.items.map((t) => (
+                  <PressText key={t.key} title={t.title} body={texts[t.key]} />
+                ))}
+              </section>
+            </div>
+          )}
+
+          {links.length > 0 && (
+            <div id="links" className={styles.documents}>
+              <h2>Links</h2>
+              <ul className={styles.fileList}>
+                {links.map((link) => (
+                  <li key={link.id}>
+                    <a href={link.url} target="_blank" rel="noreferrer" className={styles.fileBtn}>
+                      <span className={styles.fileLabel}>{link.label}</span>
+                      <span className={styles.fileMeta}>{displayHost(link.url)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div id="logo" className={styles.sectionHead}>
             <h2>Logo</h2>
             <a className={styles.zipBtn} href={ZIP_FILE} download>
               Download all logos (ZIP)
@@ -121,7 +233,7 @@ export default function PressPage() {
           </div>
 
           {documents.length > 0 && (
-            <div className={styles.documents}>
+            <div id="documents" className={styles.documents}>
               <h2>Documents</h2>
               <ul className={styles.fileList}>
                 {documents.map((doc) => (
