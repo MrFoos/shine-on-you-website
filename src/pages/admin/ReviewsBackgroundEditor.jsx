@@ -10,6 +10,7 @@ const EMPTY = {
   reviews_background_image: '',
   reviews_background_credit: '',
   reviews_overlay_opacity: 0.55,
+  reviews_card_opacity: 0.72,
 }
 
 export default function ReviewsBackgroundEditor() {
@@ -23,7 +24,7 @@ export default function ReviewsBackgroundEditor() {
   useEffect(() => {
     supabase
       .from('settings')
-      .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity')
+      .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity, reviews_card_opacity')
       .eq('id', 1)
       .single()
       .then(({ data, error }) => {
@@ -143,6 +144,23 @@ export default function ReviewsBackgroundEditor() {
             style={{ width: '200px' }}
           />
           <span style={{ marginLeft: '8px', color: '#aaa' }}>{form.reviews_overlay_opacity}</span>
+        </div>
+      </div>
+
+      <div className={shared.formRow}>
+        <label htmlFor="reviews-card-opacity">Kortenes gjennomsiktighet (0 = gjennomsiktig, 1 = helt svart)</label>
+        <div>
+          <input
+            id="reviews-card-opacity"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={form.reviews_card_opacity}
+            onChange={(e) => setForm((f) => ({ ...f, reviews_card_opacity: parseFloat(e.target.value) }))}
+            style={{ width: '200px' }}
+          />
+          <span style={{ marginLeft: '8px', color: '#aaa' }}>{form.reviews_card_opacity}</span>
         </div>
       </div>
 

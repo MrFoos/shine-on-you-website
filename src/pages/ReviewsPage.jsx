@@ -59,7 +59,7 @@ export default function ReviewsPage() {
       supabase.from('reviews').select(COLUMNS).eq('is_published', true).order('sort_order'),
       supabase
         .from('settings')
-        .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity')
+        .select('reviews_background_image, reviews_background_credit, reviews_overlay_opacity, reviews_card_opacity')
         .eq('id', 1)
         .single(),
     ]).then(([{ data: rows }, { data: settings }]) => {
@@ -72,6 +72,7 @@ export default function ReviewsPage() {
   const bgImage = background?.reviews_background_image || null
   const overlay = background?.reviews_overlay_opacity ?? 0.55
   const credit = background?.reviews_background_credit || ''
+  const cardOpacity = background?.reviews_card_opacity ?? 0.72
 
   return (
     <div className="container">
@@ -89,7 +90,7 @@ export default function ReviewsPage() {
           <div className={styles.overlay} style={{ background: `rgba(0, 0, 0, ${overlay})` }} />
         </div>
 
-        <section className={styles.content}>
+        <section className={styles.content} style={{ '--card-bg-alpha': cardOpacity }}>
           <p className={styles.eyebrow}>Reviews</p>
           <h1 className={styles.heading}>What the audience says</h1>
 
