@@ -91,7 +91,7 @@ the URL from passing it on. If that ever becomes a problem, move the route to
 something unguessable (`/press-a7f3c9`) — that is a one-line change in
 `App.jsx`.
 
-### `/tech` follows the same rules
+### `/tech` and `/media` follow the same rules
 
 `/tech` is the venue-facing sibling of `/press`: technical rider, stage plot and
 a production note for the venue's technical crew. It is unlisted in the same
@@ -100,6 +100,11 @@ way: no nav link, not in the sitemap, `noindex` from react-helmet, and a static
 because all its files are served from Supabase, where `X-Robots-Tag` cannot
 reach anyway. Which page a document appears on is set per file in admin
 (`presskit_files.category`, migration 012).
+
+`/media` is the media bank (photos, video, reels) from `media_items` and the
+`media` bucket (migration 013), managed in admin → Mediabank. Each item is
+either an uploaded file (max 50 MB, typically reels) or a link onward, usually
+to Jottacloud, so large originals never touch Supabase.
 
 ### Two sources, on purpose
 
