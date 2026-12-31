@@ -6,6 +6,7 @@ import shared from './AdminShared.module.css'
 export default function BandMembersManager() {
   const [members, setMembers] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
   const [newName, setNewName] = useState('')
   const [newRole, setNewRole] = useState('')
   const [dragOverIndex, setDragOverIndex] = useState(null)
@@ -24,18 +25,22 @@ export default function BandMembersManager() {
     const file = fileInputRef.current?.files[0]
     if (!file || !newName.trim() || !newRole.trim()) return
     setUploading(true)
+    setError('')
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
     const path = `${Date.now()}-${safeName}`
     const { error } = await storageUpload('members', path, file)
-    if (!error) {
-      await supabase.from('members').insert([{
-        name: newName.trim(),
-        role: newRole.trim(),
-        storage_path: path,
-        sort_order: members.length,
-      }])
+    if (error) {
+      setError(`Opplastingen feilet: ${error.message}`)
+      setUploading(false)
+      return
     }
+    await supabase.from('members').insert([{
+      name: newName.trim(),
+      role: newRole.trim(),
+      storage_path: path,
+      sort_order: members.length,
+    }])
 
     setNewName('')
     setNewRole('')
@@ -52,7 +57,15 @@ export default function BandMembersManager() {
 
   const handleDelete = async (member) => {
     if (!window.confirm(`Slette ${member.name}?`)) return
-    await storageRemove('members', [member.storage_path])
+    setError('')
+    if (member.storage_path) {
+      // Raden beholdes hvis fila ikke lar seg slette, ellers blir bildet liggende offentlig.
+      const { error } = await storageRemove('members', [member.storage_path])
+      if (error) {
+        setError(`Kunne ikke slette bildet: ${error.message}`)
+        return
+      }
+    }
     await supabase.from('members').delete().eq('id', member.id)
     fetchMembers()
   }
@@ -103,6 +116,7 @@ export default function BandMembersManager() {
 
   return (
     <div className={shared.editor}>
+      {error && <p className={shared.error}>{error}</p>}
       <form onSubmit={handleUpload} className={shared.form}>
         <div className={shared.formRow}>
           <label>Navn</label>

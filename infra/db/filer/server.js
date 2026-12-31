@@ -9,7 +9,7 @@
 // inn: en opplastet .html ville ellers kunne kjørt skript som innlogget bruker.
 import { createServer } from 'node:http'
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, readFileSync } from 'node:fs'
 import { link, mkdir, rename, stat, statfs, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Transform } from 'node:stream'
@@ -18,11 +18,8 @@ import { pathToFileURL } from 'node:url'
 import busboy from 'busboy'
 
 const BUCKETS = new Set(['gallery', 'members', 'hero', 'presskit', 'media'])
-const TYPES = new Set([
-  'jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'heic', 'tif', 'tiff', 'svg',
-  'mp4', 'mov', 'm4v', 'webm', 'mp3', 'wav',
-  'pdf', 'zip', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'ai', 'eps', 'psd',
-])
+// Egen fil, så importer-filer.sh bruker samme liste.
+const TYPES = new Set(readFileSync(new URL('./filtyper.txt', import.meta.url), 'utf8').trim().split(/\s+/))
 
 class Feil extends Error {
   constructor(status, error, message) {
@@ -51,6 +48,12 @@ export function verifyToken(header, secret) {
 export function validPath(path) {
   return typeof path === 'string' && path.length <= 500 &&
     path.split('/').every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(part))
+}
+
+/** Løsere sjekk for sletting: eldre filer kan ha mellomrom, parentes eller æøå i navnet. */
+export function safePath(path) {
+  return typeof path === 'string' && path.length <= 1000 && !/[\\\p{Cc}]/u.test(path) &&
+    path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
 }
 
 export function createFileServer({ root, secret, maxBytes = 500 * 1024 ** 2, minFreeBytes = 3 * 1024 ** 3 }) {
@@ -124,7 +127,7 @@ export function createFileServer({ root, secret, maxBytes = 500 * 1024 ** 2, min
     try {
       ({ prefixes } = JSON.parse(body))
     } catch { /* håndteres under */ }
-    if (!Array.isArray(prefixes) || !prefixes.every(validPath)) throw new Feil(400, 'InvalidRequest', 'Ugyldig filliste')
+    if (!Array.isArray(prefixes) || !prefixes.every(safePath)) throw new Feil(400, 'InvalidRequest', 'Ugyldig filliste')
     const removed = []
     for (const name of prefixes) {
       const target = join(files, bucket, name)

@@ -2,11 +2,11 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { createFileServer, validPath } from '../server.js'
+import { createFileServer, safePath, validPath } from '../server.js'
 
 const secret = 'hemmelig'
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -79,6 +79,26 @@ test('avviser alle som ikke er logget inn', async () => {
   }
   assert.equal(existsSync(disk('gallery/nei.jpg')), false)
   assert.equal(existsSync(disk('hero/h.jpg')), true)
+})
+
+test('sletter eldre filer med uvanlige navn, men ikke utenfor bøtta', async () => {
+  mkdirSync(disk('presskit'), { recursive: true })
+  for (const name of ['Rider (1).pdf', 'æøå & co.pdf', '.gammel']) {
+    writeFileSync(disk(`presskit/${name}`), 'x')
+    const { data, error } = await client(user).from('presskit').remove([name])
+    assert.equal(error, null, name)
+    assert.equal(data.length, 1, name)
+    assert.equal(existsSync(disk(`presskit/${name}`)), false, name)
+  }
+  for (const p of ['../hero/h.jpg', 'a/../../hero/h.jpg', '..', '.', '', '/etc/passwd', 'a//b', 'a\\b', 'a\0b', null, 1]) {
+    assert.equal(safePath(p), false, String(p))
+  }
+})
+
+test('tar imot vanlige filtyper fra mobil og kamera', async () => {
+  for (const type of ['jfif', 'heif', 'HEIC', '3gp', 'avi']) {
+    assert.equal((await client(user).from('media').upload(`type.${type}`, new Blob(['x']))).error, null, type)
+  }
 })
 
 test('avviser farlige navn, filtyper og bøtter', async () => {

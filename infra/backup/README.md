@@ -11,9 +11,15 @@
 Hver mappe får filen `KOMPLETT` til slutt, når alle kopiene er kontrollert og sendt.
 Mapper uten den er ufullstendige. De sju nyeste komplette slettes aldri.
 
+Filarkivene (`soyfiler` og `shineonyou-storage`) sendes bare når de er endret, eller når
+kopien på VPS2 er en uke gammel. Ellers står det i `KOMPLETT` hvilken mappe de ligger i, for
+eksempel `../2027-01-03/soyfiler-….tar.gz.gpg`. Det arkivet slettes ikke så lenge noen viser til
+det, men resten av mappen ryddes som vanlig. Må et arkiv sendes på nytt, slett `/var/lib/soy-backup/<serie>` på VPS1.
+
 ## Gjenopprette
 
-Hent mappen for ønsket dato fra VPS2 med root. På maskinen med den private nøkkelen:
+Hent mappen for ønsket dato fra VPS2 med root, og mappene `KOMPLETT` viser til. Legg dem
+ved siden av hverandre. På maskinen med den private nøkkelen:
 
 ```sh
 gpg --import PRIVAT-NOKKEL.asc
