@@ -30,6 +30,10 @@ jobs:
         # ikke kan komme i utakt.
         run: npm test -- --run
 
+      - name: Filtjenesten
+        working-directory: infra/db/filer
+        run: npm ci && npm test
+
       - name: Produksjonsbuild
         # Dummy-verdier med vilje: dependabot-PR-er får ikke tilgang til
         # repoets secrets, så en build som krever de ekte nøklene ville

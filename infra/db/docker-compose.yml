@@ -67,5 +67,19 @@ services:
     ports:
       - "127.0.0.1:3011:9999"
 
+  soy-filer:
+    build: ./filer
+    image: soy-filer
+    restart: unless-stopped
+    mem_limit: 192m
+    read_only: true
+    environment:
+      JWT_SECRET: ${SOY_JWT_SECRET:?}
+    volumes:
+      # Utenfor /var/www/shineonyou, som deploy tømmer med rsync --delete.
+      - /srv/shineonyou:/data
+    ports:
+      - "127.0.0.1:3012:3000"
+
 volumes:
   pgdata:

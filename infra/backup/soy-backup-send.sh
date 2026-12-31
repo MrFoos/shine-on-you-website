@@ -29,9 +29,23 @@ else
     feil+=("dump av soy-db: $(head -c 300 "$ARB/err")")
 fi
 
+# Opplastede filer. Er de like som sist, får forrige arkiv bare ny tid, så det
+# ikke blir 14 like kopier her og på Mac-en.
+FILER=/srv/shineonyou/filer
+sum=$(cd "$FILER" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)
+forrige=$(ls -t "$KILDE"/soyfiler-*.tar.gz 2>/dev/null | head -1)
+if [ -n "$forrige" ] && [ "$(cat "$KILDE/.soyfiler.sha256" 2>/dev/null)" = "$sum" ] && gzip -t "$forrige" 2>/dev/null; then
+    touch "$forrige"
+elif tar -czf "$ARB/filer.tar.gz" -C "$FILER" . 2>"$ARB/err" && mv "$ARB/filer.tar.gz" "$KILDE/soyfiler-$(date +%Y%m%d-%H%M%S).tar.gz"; then
+    echo "$sum" > "$KILDE/.soyfiler.sha256"
+    find "$KILDE" -type f -name 'soyfiler-*.tar.gz' -mtime +$DAGER -delete
+else
+    feil+=("arkiv av opplastede filer: $(head -c 300 "$ARB/err")")
+fi
+
 # Nyeste fil i hver serie. Er den eldre enn 26 timer, har jobben som lager den
 # sviktet; den sendes likevel, men du får beskjed.
-for serie in soydb shineonyou shineonyou-storage tourledger umami; do
+for serie in soydb soyfiler shineonyou shineonyou-storage tourledger umami; do
     fil=$(find "$KILDE" -maxdepth 1 -type f -name "$serie-[0-9]*.gz" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
     if [ -z "$fil" ]; then feil+=("$serie: ingen backup funnet"); continue; fi
     [ -n "$(find "$fil" -mmin +1560)" ] && feil+=("$serie: nyeste backup er for gammel")
@@ -43,6 +57,10 @@ for serie in soydb shineonyou shineonyou-storage tourledger umami; do
         har=$(tar -tzf "$fil" 2>/dev/null | grep -vc '/$')
         gzip -t "$fil" 2>/dev/null && [ "$har" -ge "$venter" ] && [ "$har" -gt 0 ] \
             || feil+=("$serie: arkivet har $har filer, men skal ha $venter")
+    elif [ "$serie" = soyfiler ]; then
+        venter=$(find "$FILER" -type f | wc -l)
+        har=$(tar -tzf "$fil" 2>/dev/null | grep -vc '/$')
+        [ "$har" -eq "$venter" ] || feil+=("$serie: arkivet har $har filer, men skal ha $venter")
     else
         fullstendig "$fil" || feil+=("$serie: dumpen er ufullstendig eller skadet")
     fi
