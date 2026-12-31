@@ -1,0 +1,68 @@
+# Egen Postgres for shineonyou.no, i stedet for Supabase. Kjører i /opt/soy-db på VPS1.
+# Lytter bare på 127.0.0.1; nginx er eneste vei inn utenfra.
+# Versjonene er låst med vilje. Ta en dump før GoTrue oppgraderes, for den
+# migrerer auth-schemaet ved oppstart.
+# mem_limit hindrer at en feil her tar ned tourledger, som kjører på samme server.
+name: soy-db
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SOY_API_PASSWORD: ${SOY_API_PASSWORD:?}
+      SOY_AUTH_PASSWORD: ${SOY_AUTH_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP med vilje: under init lytter Postgres bare på socket, og da skal
+      # ikke de andre tjenestene starte ennå.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d shineonyou"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  soy-rest:
+    image: postgrest/postgrest:v16.8
+    restart: unless-stopped
+    mem_limit: 192m
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://soy_api:${SOY_API_PASSWORD}@db:5432/shineonyou
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "5"
+      PGRST_JWT_SECRET: ${SOY_JWT_SECRET:?}
+    ports:
+      - "127.0.0.1:3010:3000"
+
+  soy-auth:
+    image: supabase/gotrue:v2.201.0
+    restart: unless-stopped
+    mem_limit: 192m
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: https://shineonyou.no/api/auth/v1
+      GOTRUE_SITE_URL: https://shineonyou.no
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://soy_auth:${SOY_AUTH_PASSWORD}@db:5432/shineonyou?search_path=auth
+      GOTRUE_JWT_SECRET: ${SOY_JWT_SECRET:?}
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      # Nye brukere lages bare av en administrator, som i Supabase-prosjektet.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+    ports:
+      - "127.0.0.1:3011:9999"
+
+volumes:
+  pgdata:
