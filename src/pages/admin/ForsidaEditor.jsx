@@ -28,6 +28,7 @@ export default function ForsidaEditor() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
   const fileInputRef = useRef(null)
 
   useEffect(() => {
@@ -61,10 +62,13 @@ export default function ForsidaEditor() {
     const file = e.target.files[0]
     if (!file) return
     setUploading(true)
+    setError('')
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
     const path = `${Date.now()}-${safeName}`
     const { error } = await storageUpload(BUCKET, path, file, { upsert: false })
-    if (!error) {
+    if (error) {
+      setError(`Opplastingen feilet: ${error.message}`)
+    } else {
       const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
       setForm(prev => ({ ...prev, hero_background_image: publicUrl }))
     }
@@ -76,7 +80,11 @@ export default function ForsidaEditor() {
     const url = form.hero_background_image
     if (!url) return
     const parts = url.split(`/${BUCKET}/`)
-    if (parts[1]) await storageRemove(BUCKET, [parts[1]])
+    setError('')
+    if (parts[1]) {
+      const { error } = await storageRemove(BUCKET, [parts[1]])
+      if (error) setError(`Fila ble ikke slettet: ${error.message}`)
+    }
     setForm(prev => ({ ...prev, hero_background_image: '' }))
   }
 
@@ -94,6 +102,7 @@ export default function ForsidaEditor() {
   return (
     <div className={shared.editor}>
       <h2>Hero</h2>
+      {error && <p className={shared.error}>{error}</p>}
 
       <div className={shared.formRow}>
         <label>Eyebrow</label>

@@ -6,6 +6,7 @@ import shared from './AdminShared.module.css'
 export default function GalleryManager() {
   const [images, setImages] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [editingAlt, setEditingAlt] = useState({})
   const dragIndexRef = useRef(null)
@@ -22,13 +23,17 @@ export default function GalleryManager() {
     const files = Array.from(e.target.files)
     if (!files.length) return
     setUploading(true)
+    setError('')
+    const failed = []
 
     let nextOrder = images.length
     for (const file of files) {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
       const path = `${Date.now()}-${safeName}`
       const { error } = await storageUpload('gallery', path, file)
-      if (!error) {
+      if (error) {
+        failed.push(`${file.name}: ${error.message}`)
+      } else {
         await supabase.from('gallery').insert([{
           storage_path: path,
           alt: '',
@@ -37,6 +42,7 @@ export default function GalleryManager() {
       }
     }
 
+    if (failed.length) setError(`Opplastingen feilet for ${failed.join(', ')}`)
     setUploading(false)
     fileInputRef.current.value = ''
     fetchImages()
@@ -44,7 +50,13 @@ export default function GalleryManager() {
 
   const handleDelete = async (image) => {
     if (!window.confirm('Slette dette bildet?')) return
-    await storageRemove('gallery', [image.storage_path])
+    setError('')
+    // Raden beholdes hvis fila ikke lar seg slette, ellers blir bildet liggende offentlig.
+    const { error } = await storageRemove('gallery', [image.storage_path])
+    if (error) {
+      setError(`Kunne ikke slette bildet: ${error.message}`)
+      return
+    }
     await supabase.from('gallery').delete().eq('id', image.id)
     fetchImages()
   }
@@ -103,6 +115,7 @@ export default function GalleryManager() {
 
   return (
     <div className={shared.editor}>
+      {error && <p className={shared.error}>{error}</p>}
       <div className={shared.upload}>
         <input
           ref={fileInputRef}
