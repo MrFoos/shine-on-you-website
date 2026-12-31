@@ -1,0 +1,10 @@
+[Unit]
+Description=Kryptert backup fra VPS1 til VPS2, daglig
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
