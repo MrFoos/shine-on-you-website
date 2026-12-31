@@ -73,9 +73,9 @@ test('for store filer stoppes med henvisning til Jottacloud', () => {
   mockTable()
   render(<MediaManager />)
   const big = new File(['v'], 'konsert.mp4', { type: 'video/mp4' })
-  Object.defineProperty(big, 'size', { value: 200 * 1024 * 1024 })
+  Object.defineProperty(big, 'size', { value: 600 * 1024 * 1024 })
   fireEvent.change(screen.getByLabelText('Fil'), { target: { files: [big] } })
-  expect(screen.getByText(/grensen er 50 MB/)).toBeInTheDocument()
+  expect(screen.getByText(/grensen er 500 MB/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Legg til i mediabanken' })).toBeDisabled()
 })
 

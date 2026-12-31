@@ -11,8 +11,8 @@ export const ORIENTATIONS = [
   { value: 'square', label: 'Square', admin: 'Kvadratisk' },
 ]
 
-// Supabase sin grense per fil på gratisplanen, og bucketens file_size_limit (013).
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+// Samme grense som filtjenesten (infra/db/filer/server.js).
+export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024
 
 export function orientationFrom(width, height) {
   if (!width || !height) return null
