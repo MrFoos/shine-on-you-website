@@ -16,11 +16,13 @@ trap 'rm -rf "$ARB"' EXIT
 mkdir "$ARB/$DATO"
 
 feil=()
+fullstendig() { gzip -t "$1" 2>/dev/null && zgrep -q "PostgreSQL database dump complete" "$1"; }
 
+# Med eierskap (ikke --no-owner): auth må eies av soy_auth, ellers virker ikke
+# innloggingen etter gjenoppretting.
 # Samme mappe som de andre dumpene, så statussiden og Mac-backupen får den med.
 ut="$KILDE/soydb-$(date +%Y%m%d-%H%M%S).sql.gz"
-if docker exec soy-db-db-1 pg_dump -U postgres --no-owner shineonyou 2>"$ARB/err" | gzip -9 > "$ut" \
-     && zgrep -q "PostgreSQL database dump complete" "$ut"; then
+if docker exec soy-db-db-1 pg_dump -U postgres shineonyou 2>"$ARB/err" | gzip -9 > "$ut" && fullstendig "$ut"; then
     find "$KILDE" -type f -name 'soydb-*.sql.gz' -mtime +$DAGER -delete
 else
     rm -f "$ut"
@@ -33,15 +35,35 @@ for serie in soydb shineonyou shineonyou-storage tourledger umami; do
     fil=$(find "$KILDE" -maxdepth 1 -type f -name "$serie-[0-9]*.gz" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
     if [ -z "$fil" ]; then feil+=("$serie: ingen backup funnet"); continue; fi
     [ -n "$(find "$fil" -mmin +1560)" ] && feil+=("$serie: nyeste backup er for gammel")
+    # Innholdet kontrolleres også, ikke bare alderen.
+    if [ "$serie" = shineonyou-storage ]; then
+        # Fasiten er fillisten i nattens Supabase-dump.
+        dump=$(find "$KILDE" -maxdepth 1 -name 'shineonyou-[0-9]*.sql.gz' -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+        venter=$(zcat "$dump" 2>/dev/null | awk '/^COPY storage\.objects /{f=1;next} /^\\\./{f=0} f{n++} END{print n+0}')
+        har=$(tar -tzf "$fil" 2>/dev/null | grep -vc '/$')
+        gzip -t "$fil" 2>/dev/null && [ "$har" -ge "$venter" ] && [ "$har" -gt 0 ] \
+            || feil+=("$serie: arkivet har $har filer, men skal ha $venter")
+    else
+        fullstendig "$fil" || feil+=("$serie: dumpen er ufullstendig eller skadet")
+    fi
     gpg --batch --quiet --homedir "$ARB" --trust-model always --compress-algo none \
         --recipient-file /etc/soy-backup/offentlig.asc \
         --output "$ARB/$DATO/$(basename "$fil").gpg" --encrypt "$fil" 2>"$ARB/err" \
         || feil+=("$serie: kryptering feilet: $(head -c 300 "$ARB/err")")
 done
 
-rsync -rt --timeout=120 \
-    -e "ssh -i /etc/soy-backup/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/soy-backup/known_hosts" \
-    "$ARB/$DATO" "$MAAL:" 2>"$ARB/err" || feil+=("sending til VPS2: $(head -c 300 "$ARB/err")")
+send() {
+    rsync -rt --timeout=120 \
+        -e "ssh -i /etc/soy-backup/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/soy-backup/known_hosts" \
+        "$ARB/$DATO" "$MAAL:" 2>"$ARB/err" || feil+=("sending til VPS2: $(head -c 300 "$ARB/err")")
+}
+send
+# Markøren går sist, og bare når alt over er i orden. VPS2 regner mapper uten den
+# som ufullstendige.
+if [ ${#feil[@]} -eq 0 ]; then
+    (cd "$ARB/$DATO" && sha256sum -- *.gpg > KOMPLETT)
+    send
+fi
 
 if [ ${#feil[@]} -gt 0 ]; then
     printf '%s\n' "${feil[@]}" >&2
@@ -49,4 +71,4 @@ if [ ${#feil[@]} -gt 0 ]; then
         -H "Priority: urgent" -H "Tags: rotating_light" -d "$(printf '%s\n' "${feil[@]}")" > /dev/null
     exit 1
 fi
-echo "Sendt $(ls "$ARB/$DATO" | wc -l) filer, $(du -sh "$ARB/$DATO" | cut -f1)"
+echo "Sendt $(ls "$ARB/$DATO"/*.gpg | wc -l) filer, $(du -sh "$ARB/$DATO" | cut -f1)"

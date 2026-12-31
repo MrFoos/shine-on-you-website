@@ -6,6 +6,10 @@ psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
 -- Rollene RLS-policyene bruker. Ingen av dem kan logge inn.
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
+-- Samme tidsgrenser som Supabase, så én tung spørring ikke kan binde opp basen.
+-- PostgREST tar dem i bruk når den bytter til rollen.
+alter role anon set statement_timeout = '3s';
+alter role authenticated set statement_timeout = '8s';
 create role service_role nologin noinherit bypassrls;
 
 -- PostgREST logger inn som denne og bytter til rollen i tokenet.
@@ -15,6 +19,8 @@ grant anon, authenticated, service_role to soy_api;
 -- GoTrue eier auth-schemaet.
 create role soy_auth login noinherit password :'auth_pw';
 
+-- Tilgangene til selve databasen følger ikke med i en dump. Endres de her, må
+-- gjenopprett-shineonyou.sh endres likt.
 create database shineonyou;
 revoke connect on database shineonyou from public;
 grant connect on database shineonyou to soy_api, soy_auth;

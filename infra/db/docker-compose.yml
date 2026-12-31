@@ -61,6 +61,9 @@ services:
       # Nye brukere lages bare av en administrator, som i Supabase-prosjektet.
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      # Uten denne begrenser ikke GoTrue antall forsøk per IP. nginx overskriver
+      # headeren alltid (infra/nginx/soy-api.conf), så den kan ikke forfalskes.
+      GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
     ports:
       - "127.0.0.1:3011:9999"
 
