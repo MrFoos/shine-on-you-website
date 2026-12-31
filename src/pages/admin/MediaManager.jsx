@@ -247,7 +247,7 @@ export default function MediaManager() {
     <div className={shared.editor}>
       <p className={shared.fieldHint}>
         Vises på shineonyou.no/media, fordelt på fanene Photos, Video og Reels, i rekkefølgen
-        under. Last opp filer på inntil 50 MB (typisk reels), eller lenk videre til Jottacloud,
+        under. Last opp filer på inntil {MAX_UPLOAD_BYTES / 1024 / 1024} MB (typisk reels), eller lenk videre til Jottacloud,
         YouTube o.l. Legg bare inn materiale fotografen eller den som filmet har godkjent for
         promobruk.
       </p>
@@ -289,7 +289,7 @@ export default function MediaManager() {
             />
             {tooBig && (
               <span className={shared.error}>
-                Fila er {Math.round(file.size / 1024 / 1024)} MB; grensen er 50 MB. Legg den på
+                Fila er {Math.round(file.size / 1024 / 1024)} MB; grensen er {MAX_UPLOAD_BYTES / 1024 / 1024} MB. Legg den på
                 Jottacloud og bruk «Lenke» i stedet.
               </span>
             )}

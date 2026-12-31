@@ -20,7 +20,7 @@ plakatmal og grafikk. Dra for å sortere. Logoene styres ikke herfra; de ligger 
 koden, se BRANDING.md.
 
 **Mediabank** — Bilder, video og reels til shineonyou.no/media. Last opp filer på
-inntil 50 MB (typisk reels), eller lim inn en lenke til Jottacloud, YouTube o.l. for
+inntil 500 MB (typisk reels), eller lim inn en lenke til Jottacloud, YouTube o.l. for
 større filer. Til lenker kan du laste opp et forhåndsbilde. Fjern haken «Publisert»
 for å skjule noe uten å slette det. Legg bare inn materiale fotografen eller den
 som filmet har godkjent for promobruk.
