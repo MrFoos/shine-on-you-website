@@ -1,0 +1,8 @@
+[Unit]
+Description=Rydding og kontroll av mottatt backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/soy-backup-rydd.sh
