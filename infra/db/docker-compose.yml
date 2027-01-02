@@ -1,5 +1,5 @@
 # Egen Postgres for shineonyou.no, i stedet for Supabase. Kjører i /opt/soy-db på VPS1.
-# Lytter bare på 127.0.0.1; nginx er eneste vei inn utenfra.
+# Lytter bare på 127.0.0.1; nginx er eneste vei inn utenfra, og databasen er ikke bak nginx.
 # Versjonene er låst med vilje. Ta en dump før GoTrue oppgraderes, for den
 # migrerer auth-schemaet ved oppstart.
 # mem_limit hindrer at en feil her tar ned tourledger, som kjører på samme server.
@@ -10,6 +10,20 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     mem_limit: 512m
+    # Måling: pg_stat_statements teller spørringer, og trege spørringer havner i
+    # `docker logs`. Parameterne logges aldri, for de kan inneholde e-postadresser
+    # og innloggingsdata.
+    command:
+      - postgres
+      - -cshared_preload_libraries=pg_stat_statements
+      - -ctrack_io_timing=on
+      - -clog_min_duration_statement=500
+      - -clog_parameter_max_length=0
+      - -clog_parameter_max_length_on_error=0
+      - -clog_lock_waits=on
+    ports:
+      # Bare for Netdata på serveren (infra/netdata). 5432 holdes ledig.
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       SOY_API_PASSWORD: ${SOY_API_PASSWORD:?}
