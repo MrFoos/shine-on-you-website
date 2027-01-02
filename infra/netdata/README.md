@@ -20,7 +20,7 @@ Spørringer over 500 ms havner i loggen, uten parameterverdier:
 docker logs --since 24h soy-db-db-1 2>&1 | grep duration:
 ```
 
-Spørringene som har brukt mest tid totalt siden oppstart:
+Spørringene som har brukt mest tid totalt (Netdata sine egne målinger er med):
 
 ```sh
 docker exec soy-db-db-1 psql -U postgres -c "
